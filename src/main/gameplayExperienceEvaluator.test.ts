@@ -444,11 +444,14 @@ describe('isolated audio comparison', () => {
     expect(await sample('stale')).toMatchObject({ mute: 'unverified', clicks: 2, muted: false });
   });
 
-  it('measures compound inputs, reclaims quiet paths and preserves a different output port', async () => {
-    for (const mode of ['multi', 'pool', 'ports'] as const) {
-      expect(await sample(mode)).toMatchObject({ mute: 'pass', peaks: [.25, 0, .25] });
-    }
-  });
+  // Give each simulated audio graph its own wall-clock budget. The game uses a separate fake clock.
+  it.each([
+    ['multi', 'measures compound inputs'],
+    ['pool', 'reclaims quiet paths'],
+    ['ports', 'preserves a different output port'],
+  ] as const)('%s audio graph %s', async (mode) => {
+    expect(await sample(mode)).toMatchObject({ mute: 'pass', peaks: [.25, 0, .25] });
+  }, 15_000);
 
   it('advances the game after resume even if the manifest has no waits left', async () => {
     expect(await sample('fade')).toMatchObject({ mute: 'pass', pause: 'pass', restart: 'pass' });

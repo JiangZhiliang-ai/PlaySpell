@@ -8,19 +8,23 @@
 ![macOS](https://img.shields.io/badge/platform-macOS-24292f.svg)
 ![Node.js 22.12 or later](https://img.shields.io/badge/Node.js-22.12%2B-43853d.svg)
 
-[中文](README.md) · English · [Quick start](#quick-start) · [User guide in Chinese](docs/USER-GUIDE.md)
+[中文](README.md) · English · [Download for Mac](https://github.com/JiangZhiliang-ai/PlaySpell/releases/tag/v0.1.0) · [Quick start](#quick-start) · [9 examples](docs/EXAMPLES.md) · [Docs](#documentation)
 
-![A game idea is submitted, built, and opened for playtesting.](assets/demo.gif)
+![From a game idea to the first playable build](assets/demo.gif)
 
-The demo replays the build progress for *Mountain Spring Trail* (山泉小径) and plays the finished example. [Watch the full demo (MP4)](assets/demo.mp4)
+[Watch the 70-second demo with Mandarin narration](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) · See a replay of the build stages and a playthrough of *Mountain Spring Trail*.
 
 ## What you can do
 
-- **Start with one sentence.** Type or dictate a game idea and attach visual references, a level sketch, or assets. PlaySpell picks a Web or Godot route based on the request and your environment.
-- **Play a build and ask for changes.** See the design card and build progress. Try an early build when it becomes available, then describe changes in the same project.
-- **Decide what needs approval.** Ask about each approval request or automatically allow eligible project-local operations. Network access, privilege changes, and similar requests still require confirmation.
-- **Run a playability check.** The app tries loading, interacting with, pausing, and restarting the game. It reports issues with the visible game and its controls.
-- **Keep your projects in your own folders.** Filter the library by status, inspect assets and source alongside the preview, and open the project folder from the app.
+| Task | Where to start | What happens |
+| --- | --- | --- |
+| Describe a game | Home | Type, dictate or attach a reference. Choose Quick draft to try the core idea first. |
+| Change the design | Design card | Adjust the controls, win condition or what changes on the second run. |
+| Follow a build | Workspace | See the current step, handle approvals and try the first playable build. |
+| Check a game | Playability check | Inspect controls, layout and restart behavior. The report includes audio checks where measurable. |
+| Iterate | Library | Find a project by its icon, reopen it and ask for one change at a time. |
+
+[Explore all features](docs/FEATURES.md) · [Try 9 prompts from puzzles to 3D exploration](docs/EXAMPLES.md) (Chinese)
 
 ## Screenshots
 
@@ -36,7 +40,7 @@ The demo replays the build progress for *Mountain Spring Trail* (山泉小径) a
 
 ### Installation
 
-On a Mac with Apple silicon, open the arm64 DMG and drag PlaySpell to Applications.
+On a Mac with Apple silicon, [download the v0.1.0 DMG](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg), open it and drag PlaySpell to Applications. Skip the source setup below. This release has no installers for Intel Macs, Windows or Linux.
 
 For the first launch, right-click PlaySpell in Finder, choose **Open**, then click **Open** again.
 
@@ -65,7 +69,7 @@ Generation uses online services and draws on the selected accounts' quotas. The 
 - **Get a quick draft.** Enable **Quick draft** (快速出样) on the home screen before starting. The app adopts the design automatically, trims image generation work, and gives playtest evidence to the reviewer. Use the standard flow to adjust the design card.
 - **Revise an existing project.** Open a game from the library and enter a change in the workspace, such as “Give the player 90 seconds and show a hint if they choose the wrong mailbox.”
 
-## How it works
+## How it works at a glance
 
 ![Pipeline showing planning, implementation, review, host playtesting, and repair.](assets/architecture.png)
 
@@ -74,13 +78,25 @@ PlaySpell plans the game, uses Codex to implement it in the project folder, and 
 ## FAQ
 
 - **Why is Start building disabled?** Enter a prompt, make sure Codex is ready and ChatGPT is signed in, and check the image generation route in the image and sound settings.
-- **Where are projects saved?** PlaySpell creates a project folder under the location set in creation preferences. Open it from the workspace and include the hidden `.playspell/` directory when backing it up.
+- **Where are projects saved?** Projects stay on your Mac under `~/PlaySpell Games/` by default. Generation sends relevant context to the selected services. Open it from the workspace and include the hidden `.playspell/` directory when backing it up.
 - **Can I make games offline?** Generation calls online services. Offline play for an existing local build depends on that game's resources and runtime requirements.
 
 [More answers in Chinese](docs/FAQ.md)
 
-## Roadmap, contributing, and license
+## Documentation
 
-[Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [Contributing](docs/CONTRIBUTING.md) (Chinese)
+The detailed guides are in Chinese.
+
+| Start here | Go further |
+| --- | --- |
+| [Install and sign in](docs/QUICKSTART.md) | [Feature tour](docs/FEATURES.md) |
+| [9 prompts and writing tips](docs/EXAMPLES.md) | [User guide](docs/USER-GUIDE.md) |
+| [Troubleshooting](docs/FAQ.md) | [Architecture and playtesting](docs/HOW-IT-WORKS.md) |
+
+[Roadmap](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [Contributing](docs/CONTRIBUTING.md)
+
+## Built with
+
+Thanks to the open-source projects behind PlaySpell. Electron hosts the desktop app. React and Lucide power the interface. The Codex CLI runs the creation workflow. Three.js and three-stdlib support 3D asset generation. TypeScript, Vite, Vitest and electron-builder handle development, testing and packaging. [Dependencies](package.json)
 
 PlaySpell is available under the [MIT license](LICENSE).

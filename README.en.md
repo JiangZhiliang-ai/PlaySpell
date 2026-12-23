@@ -2,17 +2,31 @@
 
 # PlaySpell
 
-[中文](README.md) · English · **[Download for Mac](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)** · [Install](#install-on-a-mac) · [Gallery](docs/GALLERY.md)
+[中文](README.md) · English
 
-Describe a game, play the first version on your Mac, then tell PlaySpell what you’d change. Try “Give me one midair dash so I can clear the broken bridge.”
+Tell PlaySpell what you want to play. It builds a game on your Mac. Play a round, then go back to the chat and ask for a change.
+
+> I’ve missed that jump three times. Can I have a midair dash so I can clear it?
+
+**[Download PlaySpell for Mac (M-series chips)](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**　[Installation](#install-on-a-mac) · [Eight games to explore](#game-gallery) · [All releases](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
 
 ![A midair dash, a firefight in a corridor and a last stand at the base](assets/demo.gif)
 
-[Watch the full run with Mandarin narration](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) · See the build steps in a short replay, then watch the player collect all five crystals and reach the gate.
+[Watch the 53-second demo in Mandarin](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) to see how Skybound came together and watch a player clear the gap and collect all five crystals.
+
+## Install on a Mac
+
+Choose **About This Mac** from the Apple menu. If you see an M-series chip such as M1, M2, M3 or M4, use the installer below. That covers most Macs sold since late 2020.
+
+1. **[Download PlaySpell for Mac](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**.
+2. Open the file and drag PlaySpell into **Applications**.
+3. The first time you run it, right-click PlaySpell in Finder, choose **Open**, then click **Open** again.
+
+On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer yet.
 
 ## Game gallery
 
-Eight games made with PlaySpell. Click a picture for a closer look. The [gallery guide](docs/GALLERY.md) pairs each game with its controls.
+Here are eight games made with PlaySpell. Click any screenshot to zoom in or [look up the controls](docs/GALLERY.md).
 
 | From the games | More scenes |
 | --- | --- |
@@ -23,35 +37,30 @@ Eight games made with PlaySpell. Click a picture for a closer look. The [gallery
 | ![Underground Lockdown · Mission start](assets/games/lockdown-start.webp)<br>Underground Lockdown · Mission start | ![Skybound · One last jump](assets/games/sky-gate.webp)<br>Skybound · One last jump |
 | ![Star Rush · Switching lanes](assets/games/rush.webp)<br>Star Rush · Switching lanes | ![Last Stand · Shotgun spread](assets/games/outpost.webp)<br>Last Stand · Shotgun spread |
 
-## Install on a Mac
-
-1. **[Download PlaySpell from Releases](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)**. Under **Assets**, choose the PlaySpell installer (skip the `.sha256` file). It works on Macs with M-series chips such as M1, M2, M3 or M4. That covers most Macs sold since late 2020. Check **Apple menu → About This Mac** if you’re unsure.
-2. **Install**. Open the downloaded file and drag PlaySpell to Applications.
-3. **First launch**. Right-click PlaySpell in Finder, choose **Open**, then click **Open** again.
-
-On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer in this release.
-
 ## Make your first game
 
-Open **Settings → Account & Runtime** (设置 → 账户与运行环境). Click **Sign in** (登录), finish the ChatGPT sign-in in your browser and click **Refresh** (刷新). PlaySpell uses Codex to write the game. You’ll also need image generation, either through Codex or a service you set up.
+PlaySpell uses Codex to write your game. You’ll need a ChatGPT account with Codex access. For artwork, you can use the image tool that comes with Codex or [connect your own image service](docs/QUICKSTART.md#登录并检查画图功能).
 
-Paste this on the home screen and click **开始做游戏**.
+In **Settings → Account & Runtime** (设置 → 账户与运行环境), click **Sign in** (登录). Sign in to ChatGPT in your browser, then return to PlaySpell and click **Refresh** (刷新).
 
-> Make a sunset platformer. Hold Space to jump higher and press Shift once in midair to dash. Collect five crystals to open the gate.
+Paste this into the box on the home screen and click **开始做游戏** to start.
 
-Click the preview to give the game keyboard focus. If you keep missing the jump, try asking “Keep the gap, but show a cue when I’m close enough to dash.”
+> Make a platformer set at sunset. Hold Space to jump higher. Press Shift to dash once per jump. Collect five crystals to open the gate.
 
-Projects stay on your Mac. Generating or changing a game sends relevant instructions and project context to the services you use and counts against your account limits.
+Click inside the game before using the keyboard. Still missing that jump? Try asking PlaySpell to “Light up a lamp on the bridge when it’s time to dash.”
+
+Your games stay on your Mac. When you create or edit a game, PlaySpell shares your instructions and relevant parts of your project with the services you choose. That work counts toward your usage limits.
 
 ## What you can do
 
-| Where | Try this |
+| What you want to do | Where to start |
 | --- | --- |
-| Home | Dictate an idea or drop in a level sketch. Tick **快速出样** for a quick first draft. |
-| Design card | Change the controls or decide what should be different the next time you play. |
-| Workspace | Watch the current step and choose when PlaySpell should ask for permission. |
-| Playability check | See if the game loads, responds to input and restarts. Open the report for layout and audio details. |
-| Library | Find the game by its cover and pick up where you left off. |
+| Turn a sketch into a level | Drop the drawing on the home screen. Click **口述** and describe the rules aloud. |
+| Get a feel for the game | Check **快速出样** to start building without stopping to review the design. |
+| Change the controls | Click **微调方案** on the design card and edit the controls before the build starts. |
+| Check on a build | Look on the left for the current step. Use the menu by the chat box to choose when PlaySpell should ask your permission. |
+| Troubleshoot a stuck character | Open **可玩性体检** to see which inputs PlaySpell tried and what changed on screen. |
+| Return to a game | Click its cover in **我的作品库** to pick up the conversation where you left off. |
 
 [All features](docs/FEATURES.md) · [Nine prompts to try](docs/EXAMPLES.md)
 
@@ -69,11 +78,15 @@ Projects stay on your Mac. Generating or changing a game sends relevant instruct
 
 ![From an idea to a design, a playable game, a test run and the next change](assets/architecture.png)
 
-Most small browser games need no extra engine. If you use Godot, install version 4 and the matching files it needs to run the game in a browser. [Setup help](docs/FAQ.md#godot-找不到配套文件)
+You can make browser games without installing a separate game engine. To use Godot, [install Godot 4 and the matching files for browser previews](docs/FAQ.md#godot-找不到配套文件).
 
 ## Run from source
 
-Install Node.js 22.12 or later and npm 10 or later. Choose **Code → Download ZIP** on this page and unzip it. Double-click [启动PlaySpell.command](启动PlaySpell.command) in Finder, or open Terminal in the folder containing `package.json` and run the following.
+1. Install [Node.js](https://nodejs.org/en/download) 22.12 or later. It runs PlaySpell and comes with npm, which downloads the packages the app needs. Use npm 10 or later.
+2. [Download the project](https://github.com/JiangZhiliang-ai/PlaySpell/archive/refs/heads/main.zip) and unzip it.
+3. In Finder, open the folder and double-click `启动PlaySpell.command`. The first launch takes a little longer while npm downloads the packages.
+
+If you prefer Terminal, open the folder containing `package.json` and run these commands instead.
 
 ```sh
 npm ci
@@ -86,4 +99,6 @@ The guides are in Chinese. [Quick start](docs/QUICKSTART.md) · [User guide](doc
 
 ## Credits
 
-Thanks to the teams behind Electron, React and Lucide for the desktop interface, Codex CLI for game creation, and Three.js and three-stdlib for 3D assets. We use TypeScript, Vite, Vitest and electron-builder to build, test and package PlaySpell. [Dependencies](package.json) · [MIT license](LICENSE)
+PlaySpell uses Electron, React and Lucide for its desktop interface, Codex CLI to write games, and Three.js and three-stdlib for 3D assets. We build and test it with TypeScript, Vite, Vitest and electron-builder. Thanks to everyone who maintains these tools.
+
+ [Dependencies](package.json) · [MIT license](LICENSE)

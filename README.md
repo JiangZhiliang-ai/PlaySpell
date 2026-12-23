@@ -2,17 +2,31 @@
 
 # PlaySpell 游诀
 
-中文 · [English](README.en.md) · **[下载 Mac 版](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)** · [怎么安装](#安装) · [游戏作品展示](#游戏作品展示)
+中文 · [English](README.en.md)
 
-想玩一款自己设计的小游戏？把玩法告诉游诀，等第一版做好就能在 Mac 上玩。跳不过断桥？回到对话框说一句「让我在空中也能冲刺一次」。
+把想玩的游戏说给游诀听，它会在你的 Mac 上做出一个能玩的版本。玩过一局，觉得哪里不对，回到对话框接着说就行。
+
+> 这座断桥我跳了三次都没过去。桥就这样留着，让我在空中冲刺一次吧。
+
+**[下载 Mac 版（M 系列芯片）](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**　[安装方法](#安装) · [看 8 款游戏](#游戏作品展示) · [所有版本](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
 
 ![逐光之跃的空中冲刺、地下封锁的走廊交火和最后防线的基地防守](assets/demo.gif)
 
-[看 53 秒中文演示](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) · 先回放制作步骤，接着看《逐光之跃》怎样收齐五枚星晶、点亮星门。
+[看 53 秒中文演示](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4)　先看《逐光之跃》怎么做，再看玩家冲过断桥，集齐五枚星晶通关。
+
+## 安装
+
+在 Mac 左上角点苹果菜单，选「关于本机」。如果芯片是 M1、M2、M3、M4 等 M 系列，就用下面的安装包。2020 年底以后买的大多数 Mac 都是这一类。
+
+1. **[下载 Mac 版 PlaySpell](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**。
+2. 打开下载的文件，把 PlaySpell 拖进「应用程序」。
+3. 首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
+
+用 Intel Mac 可以试试[从源码运行](#从源码运行)。目前还没有 Windows 或 Linux 安装包。
 
 ## 游戏作品展示
 
-下面是用游诀做的 8 款游戏。点图可以放大，[点这里看每款怎么玩](docs/GALLERY.md)。
+下面这 8 款游戏都是用游诀做的。点图放大，也可以[看看每款游戏怎么操作](docs/GALLERY.md)。
 
 | 实机画面 | 更多场景 |
 | --- | --- |
@@ -23,35 +37,30 @@
 | ![地下封锁 · 行动开始](assets/games/lockdown-start.webp)<br>地下封锁 · 行动开始 | ![逐光之跃 · 最后一跳](assets/games/sky-gate.webp)<br>逐光之跃 · 最后一跳 |
 | ![星轨闪击 · 换道捡星晶](assets/games/rush.webp)<br>星轨闪击 · 换道捡星晶 | ![最后防线 · 切换霰弹枪](assets/games/outpost.webp)<br>最后防线 · 切换霰弹枪 |
 
-## 安装
-
-1. **[去 Releases 下载 PlaySpell](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)**。在页面下方的「Assets」里选以 PlaySpell 开头、结尾不是 `.sha256` 的文件。它适用于 M1、M2、M3、M4 等 M 系列芯片的 Mac，也就是 2020 年底以后买的大多数 Mac。拿不准就点屏幕左上角的苹果菜单，选「关于本机」看芯片。
-2. **安装**　打开下载的文件，把 PlaySpell 拖进「应用程序」。
-3. 首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
-
-如果「关于本机」里写的是 Intel，请试试[从源码运行](#从源码运行)。这个版本还没有 Windows 和 Linux 安装包。
-
 ## 做第一款游戏
 
-打开「设置 → 账户与运行环境」，点「登录」。在浏览器里登录 ChatGPT，再回来点「刷新」。游诀用 Codex 写游戏，画图可以用 Codex 自带的功能，也可以[接入自己的图像服务](docs/QUICKSTART.md#登录并检查画图功能)。
+先到「设置 → 账户与运行环境」点「登录」。在浏览器里登录 ChatGPT，回到游诀点「刷新」。
 
-把这句话贴到首页，点「开始做游戏」。
+游诀用 Codex 写游戏。你需要一个能用 Codex 的账户，还要能生成图片。Codex 自带的画图功能可用就够了，也可以[接入自己的图像服务](docs/QUICKSTART.md#登录并检查画图功能)。
 
-> 做个夕阳下的横版冒险游戏，长按空格跳得更高，按 Shift 在空中冲刺一次，收齐五枚星晶就能打开星门。
+回到首页，把这句话贴进输入框，点「开始做游戏」。
 
-看到游戏后，先点一下画面，再按键。要是总错过冲刺时机，试着说「保留断桥的宽度，到了该冲刺的位置就提醒我」。
+> 做个夕阳下的横版冒险游戏。长按空格跳得更高，按 Shift 在空中冲刺一次。收齐五枚星晶就能打开星门。
 
-作品保存在你的 Mac 上。生成和修改时，游诀会把相关要求和必要的项目内容发给你选用的服务，使用相应账户的额度。
+游戏出来后，先点一下画面，再按键。要是总错过冲刺时机，试着告诉游诀「到了该冲刺的地方，在桥边亮一盏灯」。
+
+游戏保存在你的 Mac 上。制作和修改时，你选用的服务会收到你的要求和用得到的项目内容，用量计入相应账户。
 
 ## 功能一览
 
-| 在哪里 | 能做什么 |
+| 想做什么 | 在哪里点 |
 | --- | --- |
-| 首页 | 点麦克风说出玩法，也能拖入关卡草图。想先玩一版就勾选「快速出样」。 |
-| 设计卡 | 开工前改按键，或告诉游诀第二局要有什么变化。 |
-| 工作台 | 看现在做到哪一步，决定哪些操作要先问你。 |
-| 可玩性体检 | 看游戏能不能打开、按键有没有反应、能不能重开。报告里还能查布局和声音。 |
-| 我的作品库 | 按封面找到上次的游戏，打开就能接着改。 |
+| 把手绘地图做成关卡 | 把草图拖进首页，点「口述」讲讲怎么过关。 |
+| 先玩一局试试手感 | 在首页勾选「快速出样」，游诀会直接按方案开做。 |
+| 换掉不顺手的按键 | 设计卡出现时点「微调方案」，改好操作再开始。 |
+| 看游戏做到哪儿了 | 工作台左边会显示当前步骤。输入框旁边能选哪些操作需要你同意。 |
+| 检查按键有没有反应 | 打开「可玩性体检」，看游诀试了哪个动作、画面有没有变化。 |
+| 继续改昨天的游戏 | 在「我的作品库」里点封面，接着上次的对话说。 |
 
 [查看全部功能](docs/FEATURES.md) · [换个点子，试试这 9 句话](docs/EXAMPLES.md)
 
@@ -69,11 +78,17 @@
 
 ![从写下点子到看方案、做出第一版、试玩和继续修改](assets/architecture.png)
 
-做普通网页小游戏，不用另装游戏引擎。想用 Godot 做更复杂的场景，要另装这个游戏引擎和配套文件。[看怎么准备](docs/FAQ.md#godot-找不到配套文件)
+做网页小游戏可以直接开始。要用 Godot 做立体关卡，再[安装这个游戏引擎和配套文件](docs/FAQ.md#godot-找不到配套文件)。
 
 ## 从源码运行
 
-先装 Node.js 22.12 或更新版本和 npm 10 或更新版本。这两个工具负责把项目文件装好、跑起来。在仓库上方点「Code → Download ZIP」，解压后双击 [启动PlaySpell.command](启动PlaySpell.command)。也可以在含 `package.json` 的文件夹打开终端，依次运行下面两行。
+用 Intel Mac 的朋友可以试试这个办法，让电脑直接运行项目里的程序。
+
+1. 安装 [Node.js](https://nodejs.org/en/download) 22.12 或更高版本。它负责运行程序，随附的 npm 负责下载需要的工具，请用 npm 10 或更高版本。
+2. [下载项目文件](https://github.com/JiangZhiliang-ai/PlaySpell/archive/refs/heads/main.zip)，解压后打开文件夹。
+3. 双击文件夹里的 `启动PlaySpell.command`。第一次会先下载需要的工具，等游诀窗口打开再登录。
+
+习惯用终端的话，进入放着 `package.json` 的文件夹，运行下面两行就行。
 
 ```sh
 npm ci
@@ -86,4 +101,6 @@ npm start
 
 ## 技术栈与致谢
 
-感谢这些开源项目的作者。桌面界面用到了 Electron、React 和 Lucide。游诀通过 Codex CLI 写游戏，用 Three.js 和 three-stdlib 做 3D 素材。开发、测试和打包用到了 TypeScript、Vite、Vitest 和 electron-builder。[依赖清单](package.json) · [MIT 许可证](LICENSE)
+感谢这些开源项目的作者。游诀的桌面窗口用 Electron 打开，界面用 React 和 Lucide 制作。写游戏用到了 Codex CLI，处理 3D 素材用到了 Three.js 和 three-stdlib。开发、测试和打包还用到了 TypeScript、Vite、Vitest 和 electron-builder。
+
+[依赖清单](package.json) · [MIT 许可证](LICENSE)

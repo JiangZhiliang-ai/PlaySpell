@@ -1,100 +1,89 @@
-![PlaySpell 游诀横幅，一句话做出可玩的小游戏](assets/hero.png)
+![PlaySpell 游诀](assets/hero.png)
 
 # PlaySpell 游诀
 
-**说一句游戏点子，在桌面上做成可试玩、可继续改的小游戏。**
+中文 · [English](README.en.md) · **[下载 Mac 版](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)** · [怎么安装](#安装) · [游戏作品展示](#游戏作品展示)
 
-[![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![macOS](https://img.shields.io/badge/平台-macOS-24292f.svg)
-![Node.js 22.12 或更新版本](https://img.shields.io/badge/Node.js-22.12%2B-43853d.svg)
+想玩一款自己设计的小游戏？把玩法告诉游诀，等第一版做好就能在 Mac 上玩。跳不过断桥？回到对话框说一句「让我在空中也能冲刺一次」。
 
-中文 · [English](README.en.md) · [下载 Mac 版](https://github.com/JiangZhiliang-ai/PlaySpell/releases/tag/v0.1.0) · [快速开始](#快速开始) · [9 个示例](docs/EXAMPLES.md) · [文档导航](#文档导航)
+![逐光之跃的空中冲刺、地下封锁的走廊交火和最后防线的基地防守](assets/demo.gif)
 
-![从输入游戏点子到启动制作，再到打开游戏试玩](assets/demo.gif)
+[看 53 秒中文演示](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) · 先回放制作步骤，接着看《逐光之跃》怎样收齐五枚星晶、点亮星门。
 
-[看 70 秒中文旁白演示](https://raw.githubusercontent.com/JiangZhiliang-ai/PlaySpell/main/assets/demo.mp4) · 回放《山泉小径》的制作进度，再看玩家怎样转动水渠、让清泉流进花园。
+## 游戏作品展示
 
-## 你可以做什么
+下面是用游诀做的 8 款游戏。点图可以放大，[点这里看每款怎么玩](docs/GALLERY.md)。
 
-| 想做什么 | 在哪里 | 可以怎么做 |
-| --- | --- | --- |
-| 把点子做出来 | 创作首页 | 打字、口述或附上参考图，勾选「快速出样」先试核心玩法。 |
-| 调整玩法 | 设计卡 | 改操作、过关条件，或决定第二局有什么变化。 |
-| 跟进制作 | 工作台 | 看当前步骤，选择权限模式，首版就绪就能抢先试玩。 |
-| 找到问题 | 可玩性体检 | 查看操作、布局和重开结果，在报告中检查可测的声音表现。 |
-| 继续改版 | 我的作品库 | 按图标找到游戏，打开项目，直接说出想改的一处细节。 |
-
-[查看完整功能一览](docs/FEATURES.md) · [从拼图到 3D 探索，选一句直接试](docs/EXAMPLES.md)
-
-## 界面一览
-
-| 首页 | 制作中 |
+| 实机画面 | 更多场景 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/home-dark.png"><img src="assets/screens/home.png" alt="创作首页与游戏点子输入框"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="制作阶段与当前进度"></picture> |
+| ![逐光之跃 · 浮岛起点](assets/games/sky-start.webp)<br>逐光之跃 · 浮岛起点 | ![地下封锁 · 走廊交火](assets/games/lockdown.webp)<br>地下封锁 · 走廊交火 |
+| ![雨后邮差 · 按门牌送信](assets/games/courier.webp)<br>雨后邮差 · 按门牌送信 | ![星轨闪击 · 三轨竞速](assets/games/rush-start.webp)<br>星轨闪击 · 三轨竞速 |
+| ![最后防线 · 基地守卫](assets/games/outpost-start.webp)<br>最后防线 · 基地守卫 | ![松鼠登顶记 · 移动树枝](assets/games/canopy.webp)<br>松鼠登顶记 · 移动树枝 |
+| ![暮潮拾光 · 涨潮前拾贝](assets/games/tide.webp)<br>暮潮拾光 · 涨潮前拾贝 | ![陨星突围 · 穿过陨石带](assets/games/orbit.webp)<br>陨星突围 · 穿过陨石带 |
+| ![地下封锁 · 行动开始](assets/games/lockdown-start.webp)<br>地下封锁 · 行动开始 | ![逐光之跃 · 最后一跳](assets/games/sky-gate.webp)<br>逐光之跃 · 最后一跳 |
+| ![星轨闪击 · 换道捡星晶](assets/games/rush.webp)<br>星轨闪击 · 换道捡星晶 | ![最后防线 · 切换霰弹枪](assets/games/outpost.webp)<br>最后防线 · 切换霰弹枪 |
+
+## 安装
+
+1. **[去 Releases 下载 PlaySpell](https://github.com/JiangZhiliang-ai/PlaySpell/releases/latest)**。在页面下方的「Assets」里选以 PlaySpell 开头、结尾不是 `.sha256` 的文件。它适用于 M1、M2、M3、M4 等 M 系列芯片的 Mac，也就是 2020 年底以后买的大多数 Mac。拿不准就点屏幕左上角的苹果菜单，选「关于本机」看芯片。
+2. **安装**　打开下载的文件，把 PlaySpell 拖进「应用程序」。
+3. 首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
+
+如果「关于本机」里写的是 Intel，请试试[从源码运行](#从源码运行)。这个版本还没有 Windows 和 Linux 安装包。
+
+## 做第一款游戏
+
+打开「设置 → 账户与运行环境」，点「登录」。在浏览器里登录 ChatGPT，再回来点「刷新」。游诀用 Codex 写游戏，画图可以用 Codex 自带的功能，也可以[接入自己的图像服务](docs/QUICKSTART.md#登录并检查画图功能)。
+
+把这句话贴到首页，点「开始做游戏」。
+
+> 做个夕阳下的横版冒险游戏，长按空格跳得更高，按 Shift 在空中冲刺一次，收齐五枚星晶就能打开星门。
+
+看到游戏后，先点一下画面，再按键。要是总错过冲刺时机，试着说「保留断桥的宽度，到了该冲刺的位置就提醒我」。
+
+作品保存在你的 Mac 上。生成和修改时，游诀会把相关要求和必要的项目内容发给你选用的服务，使用相应账户的额度。
+
+## 功能一览
+
+| 在哪里 | 能做什么 |
+| --- | --- |
+| 首页 | 点麦克风说出玩法，也能拖入关卡草图。想先玩一版就勾选「快速出样」。 |
+| 设计卡 | 开工前改按键，或告诉游诀第二局要有什么变化。 |
+| 工作台 | 看现在做到哪一步，决定哪些操作要先问你。 |
+| 可玩性体检 | 看游戏能不能打开、按键有没有反应、能不能重开。报告里还能查布局和声音。 |
+| 我的作品库 | 按封面找到上次的游戏，打开就能接着改。 |
+
+[查看全部功能](docs/FEATURES.md) · [换个点子，试试这 9 句话](docs/EXAMPLES.md)
+
+## 工作台长什么样
+
+| 创作首页 | 制作进度 |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/home-dark.png"><img src="assets/screens/home.png" alt="创作首页"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="制作横版游戏"></picture> |
 
 | 作品库 | 试玩 | 设置 |
 | --- | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/library-dark.png"><img src="assets/screens/library.png" alt="按状态浏览游戏的作品库"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="工作台内的游戏预览"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/settings-dark.png"><img src="assets/screens/settings.png" alt="创作与权限偏好设置"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/library-dark.png"><img src="assets/screens/library.png" alt="我的作品库"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="试玩逐光之跃"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/settings-dark.png"><img src="assets/screens/settings.png" alt="创作偏好"></picture> |
 
-## 快速开始
+## 一图看懂流程
 
-### 安装
+![从写下点子到看方案、做出第一版、试玩和继续修改](assets/architecture.png)
 
-在 Apple 芯片 Mac 上[下载 v0.1.0 安装包](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)，打开 DMG，将 PlaySpell 拖到「应用程序」。安装后可跳过源码步骤。此版本暂未提供 Intel Mac、Windows 或 Linux 安装包。
+做普通网页小游戏，不用另装游戏引擎。想用 Godot 做更复杂的场景，要另装这个游戏引擎和配套文件。[看怎么准备](docs/FAQ.md#godot-找不到配套文件)
 
-首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
+## 从源码运行
 
-### 从源码启动
-
-在 macOS 上安装 **Node.js 22.12+** 和 **npm 10+**。从仓库下载并解压源码，在 Finder 中双击 [启动PlaySpell.command](启动PlaySpell.command)，或在源码根目录运行以下命令。
+先装 Node.js 22.12 或更新版本和 npm 10 或更新版本。这两个工具负责把项目文件装好、跑起来。在仓库上方点「Code → Download ZIP」，解压后双击 [启动PlaySpell.command](启动PlaySpell.command)。也可以在含 `package.json` 的文件夹打开终端，依次运行下面两行。
 
 ```sh
 npm ci
 npm start
 ```
 
-### 创建第一个游戏
-
-1. 打开「设置 → 账户与运行环境」，点「登录」，在浏览器完成 ChatGPT 授权，回到应用刷新状态。Codex 由应用查找并运行，首次生成还需要可用的图像生成能力。
-2. 回到首页，粘贴下面的示例并点「开始做游戏」。首版出现后点击游戏画面，再用方向键操作。
-
-   > 做一个雨夜送信游戏。用方向键移动，避开积水，在倒计时结束前把三封信投进不同颜色的邮箱，按 R 重开。
-
-联网生成会使用所选服务的账户额度。Web 路线可以直接开始，Godot 路线要准备 Godot 4 和版本匹配的 Web 导出模板。安装、登录与环境排查见[快速开始手册](docs/QUICKSTART.md)。
-
-## 怎么用
-
-- **口述或加参考。** 点麦克风，检查识别后的文字再提交。点「参考图/素材」选择文件，也可拖入参考或用 ⌘V 粘贴截图。
-- **选权限模式。** 「每次询问」逐项处理审批，「始终自动允许」自动处理符合条件的请求。制作中还可选「本轮都允许」，仅对当前一轮生效。[权限模式说明](docs/USER-GUIDE.md#权限模式)
-- **快速出样。** 从首页开始前打开「快速出样」。应用自动采用设计方案、精简生图步骤，将试玩证据交给审查。需要更细地调整设计卡时，使用标准制作。
-- **改已有作品。** 在作品库打开游戏，在工作台输入修改要求，例如「把倒计时延长到 90 秒，投错邮箱时给一个提示」。
-
-## 一图看懂流程
-
-![制作流程，从规划、实现、评审、宿主试玩到按问题修复](assets/architecture.png)
-
-PlaySpell 先拟定玩法，交给 Codex 在作品目录内实现，再进行独立评审。桌面应用加载实际构建，运行可玩性体检。发现问题时，制作流程会尝试修复并复检，直到达到交付条件或用完修复次数。详见[架构与质量检查](docs/HOW-IT-WORKS.md)。
-
-## 常见问题
-
-- **「开始做游戏」为什么点不了？** 确认输入框有内容、Codex 已就绪、ChatGPT 已登录，并检查「图像与声音服务」。
-- **游戏保存在哪里？** 作品默认留在本机的 `~/PlaySpell Games/`，生成时会向所选服务发送相关上下文。可从工作台打开，备份时连同隐藏的 `.playspell/` 一起复制。
-- **可以离线做游戏吗？** 制作需要联网调用服务。已有的本地构建能否离线试玩，取决于该游戏的资源和运行依赖。
-
-[更多常见问题](docs/FAQ.md)
-
 ## 文档导航
 
-| 从这里开始 | 深入了解 |
-| --- | --- |
-| [安装与登录](docs/QUICKSTART.md) | [功能一览](docs/FEATURES.md) |
-| [9 个示例与提示词写法](docs/EXAMPLES.md) | [使用指南](docs/USER-GUIDE.md) |
-| [常见问题与排查](docs/FAQ.md) | [工作原理与质量检查](docs/HOW-IT-WORKS.md) |
-
-[路线图](docs/ROADMAP.md) · [版本记录](docs/CHANGELOG.md) · [贡献指南](docs/CONTRIBUTING.md)
+[快速开始](docs/QUICKSTART.md) · [使用指南](docs/USER-GUIDE.md) · [常见问题](docs/FAQ.md) · [游戏怎么做、怎么测](docs/HOW-IT-WORKS.md) · [接下来想做什么](docs/ROADMAP.md) · [版本记录](docs/CHANGELOG.md) · [参与开发](docs/CONTRIBUTING.md)
 
 ## 技术栈与致谢
 
-感谢这些开源项目。PlaySpell 用 Electron 运行桌面应用，用 React 和 Lucide 构建界面，通过 Codex CLI 执行制作任务。Three.js 和 three-stdlib 用于生成 3D 素材。开发、构建、测试和打包使用 TypeScript、Vite、Vitest 和 electron-builder。[查看依赖清单](package.json)
-
-PlaySpell 采用 [MIT 许可证](LICENSE)。
+感谢这些开源项目的作者。桌面界面用到了 Electron、React 和 Lucide。游诀通过 Codex CLI 写游戏，用 Three.js 和 three-stdlib 做 3D 素材。开发、测试和打包用到了 TypeScript、Vite、Vitest 和 electron-builder。[依赖清单](package.json) · [MIT 许可证](LICENSE)

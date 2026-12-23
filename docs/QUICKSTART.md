@@ -1,6 +1,16 @@
 # 在 macOS 上开始制作
 
-## 1. 准备环境
+## 安装
+
+在 Apple 芯片 Mac 上打开 arm64 版 DMG，将 PlaySpell 拖到「应用程序」。
+
+首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
+
+安装后可直接跳到[登录并检查图像服务](#登录并检查图像服务)。
+
+## 从源码启动
+
+### 准备环境
 
 - 安装 [Node.js](https://nodejs.org/en/download) 22.12 或更高版本，并确认 `npm` 为 10 或更高版本。
 - 从 GitHub 仓库的 **Code → Download ZIP** 下载并解压源码，或使用 Git 获取源码。后续命令都在含有 `package.json` 的仓库根目录执行。
@@ -14,7 +24,7 @@ node --version
 npm --version
 ```
 
-## 2. 启动 PlaySpell
+### 启动 PlaySpell
 
 在 Finder 里双击仓库中的 [启动PlaySpell.command](../启动PlaySpell.command)。脚本在需要时安装依赖，构建应用并打开窗口。也可以在终端执行脚本。
 
@@ -29,7 +39,7 @@ npm ci
 npm start
 ```
 
-## 3. 登录并检查图像服务
+## 登录并检查图像服务
 
 1. 打开「设置 → 账户与运行环境」，点「登录」，在系统浏览器完成授权。回到应用，点「刷新」检查账户和引擎状态。
 2. 打开「设置 → 图像与声音服务」。可使用 Codex ImageGen 或配置自己的图像 API。配置 API 后，先保存并启用，再点「检查服务」。实际模型可用性会在生成时进一步确认。
@@ -37,7 +47,7 @@ npm start
 
 PlaySpell 在自己的应用数据目录中运行 Codex。若本机已有 Codex CLI 会话，仍以应用里的账户状态为准。生成请求会使用所选服务的账户额度。
 
-## 4. 做一个可以试玩的游戏
+## 做一个可以试玩的游戏
 
 回到首页，输入下面这句话，点「开始做游戏」。
 

@@ -34,15 +34,25 @@ The demo replays the build progress for *Mountain Spring Trail* (山泉小径) a
 
 ## Quick start
 
-1. On macOS, install **Node.js 22.12+** and **npm 10+**. Download and extract the source, then double-click [启动PlaySpell.command](启动PlaySpell.command) in Finder or run these commands from the source directory.
+### Installation
 
-   ```sh
-   npm ci
-   npm start
-   ```
+On a Mac with Apple silicon, open the arm64 DMG and drag PlaySpell to Applications.
 
-2. Open **Settings → Account & Runtime** (设置 → 账户与运行环境). Select **Sign in** (登录), finish ChatGPT authorization in your browser, and refresh the status in the app. PlaySpell locates and runs Codex. Game generation also needs a working image generation route.
-3. Return to the home screen, paste the example below and select **Start building** (开始做游戏). When a preview appears, click it to focus the game and use the arrow keys.
+For the first launch, right-click PlaySpell in Finder, choose **Open**, then click **Open** again.
+
+### Run from source
+
+On macOS, install **Node.js 22.12+** and **npm 10+**. Download and extract the source, then double-click [启动PlaySpell.command](启动PlaySpell.command) in Finder or run these commands from the source directory.
+
+```sh
+npm ci
+npm start
+```
+
+### Create your first game
+
+1. Open **Settings → Account & Runtime** (设置 → 账户与运行环境). Select **Sign in** (登录), finish ChatGPT authorization in your browser, and refresh the status in the app. PlaySpell locates and runs Codex. Game generation also needs a working image generation route.
+2. Return to the home screen, paste the example below and select **Start building** (开始做游戏). When a preview appears, click it to focus the game and use the arrow keys.
 
    > Make a rainy-night mail delivery game. Use the arrow keys to dodge puddles and deliver three letters to differently colored mailboxes before time runs out. Press R to restart.
 

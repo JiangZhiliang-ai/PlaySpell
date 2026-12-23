@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-双击启动脚本、运行 `npm start` 或 `npm run dev` 时，macOS 会使用项目内的 `.cache/PlaySpell.app`。首次启动会创建并在本机签名，Electron 版本或图标更新后会自动重建。发布版 DMG 由打包命令单独生成。
+双击启动脚本、运行 `npm start` 或 `npm run dev` 时，macOS 会使用项目内的 `.cache/PlaySpell.app`。首次启动时会创建这个副本，Electron 版本或图标更新后会自动重建。发布版 DMG 由打包命令单独生成。
 
 | 命令 | 用途 |
 | --- | --- |

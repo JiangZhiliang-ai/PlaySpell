@@ -1,0 +1,68 @@
+.sp-shell, .sp-loading {
+  display:flex; width:100%; height:100%; min-width:0; min-height:0;
+  background:var(--sp-bg-canvas); overflow:hidden;
+}
+.sp-loading { flex-direction:column; gap:12px; align-items:center; justify-content:center }
+.sp-loading strong { font:700 var(--sp-text-h1)/1.4 var(--sp-font-display) }
+.sp-workspace,.sp-editor { display:flex; flex:1; min-height:0; min-width:0; flex-direction:column; overflow:hidden }
+.sp-editor { background:var(--sp-surface); border-right:1px solid var(--sp-border-subtle) }
+.sp-editor[hidden] { display:none }
+.sp-studio { display:grid; flex:1; min-height:0; min-width:0; grid-template-columns:clamp(320px,30%,368px) minmax(0,1fr) }
+.sp-studio[data-playing=true] { grid-template-columns:clamp(310px,28%,340px) minmax(0,1fr) }
+.sp-studio[data-focus=true] { grid-template-columns:minmax(0,1fr) }
+.sp-studio > .sp-inspector { margin:12px }
+.sp-studio-bar {
+  display:flex; min-height:62px; align-items:center; padding:8px 16px; gap:10px;
+  background:var(--sp-surface); border-bottom:1px solid var(--sp-border-subtle);
+  -webkit-app-region:drag;
+}
+.sp-studio-bar button,.sp-location summary {
+  display:inline-flex; min-height:36px; align-items:center; gap:6px; cursor:pointer;
+  -webkit-app-region:no-drag; padding:6px 10px; background:transparent;
+  border-radius:var(--sp-radius-control); color:var(--sp-text-secondary);
+  font:500 var(--sp-text-ui)/1.4 var(--sp-font-sans);
+}
+.sp-studio-bar button:hover,.sp-location summary:hover { background:var(--sp-surface-hover) }
+.sp-studio-bar svg { width:17px; height:17px; flex-shrink:0 }
+.sp-studio-bar .sp-title { min-width:0; color:var(--sp-text-primary); font:650 var(--sp-text-h2)/1.4 var(--sp-font-display) }
+.sp-title strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.sp-studio-bar [data-status] { margin-right:auto }
+.sp-studio-bar [data-status=completed] { background:var(--sp-playable-soft) }
+.sp-studio-bar [data-status=running] { background:var(--sp-accent-soft) }
+.sp-studio-bar [data-status=failed] { background:var(--sp-danger-soft) }
+.sp-studio-bar .sp-badge { flex-shrink:0 }
+.sp-location { position:relative }
+.sp-location summary::-webkit-details-marker { display:none }
+.sp-location label {
+  display:grid; grid-template-columns:auto 1fr; position:absolute; right:0; top:100%; z-index:12;
+  width:250px; gap:6px; padding:14px; font-size:var(--sp-text-ui); cursor:pointer;
+  border:1px solid var(--sp-border-subtle); border-radius:var(--sp-radius-card);
+  background:var(--sp-surface-raised); box-shadow:var(--sp-shadow-md);
+}
+.sp-location input { accent-color:var(--sp-accent) }
+.sp-location small { grid-column:1/-1; color:var(--sp-text-secondary); font-size:var(--sp-text-caption) }
+.sp-shell .sp-composer { flex-shrink:0; padding:10px; max-height:75%; overflow:auto }
+.sp-shell .sp-composer:not(:has(.sp-approval-card)) { overflow:visible }
+.sp-shell .sp-composer textarea { border:0; background:none; resize:vertical; outline:none }
+.sp-shell .sp-composer textarea:focus { box-shadow:none }
+.sp-shell .sp-rail .project-icon-img, .sp-shell .project-icon-img { image-rendering:auto }
+@media (min-width:800px) { .sp-studio-bar .sp-open-rail { display:none } }
+@media (max-width:1000px) {
+  .sp-studio > .sp-inspector { margin:5px }
+  .sp-studio-bar { padding:6px; gap:4px }
+}
+
+/* Keep editor and navigation controls stable across window sizes. */
+.sp-shell .sp-composer { grid-template-columns:minmax(0,1fr) }
+.sp-shell .sp-home .home-engine-pill { width:auto; height:32px; white-space:nowrap }
+.sp-shell .sp-home .home-library-link span { color:inherit; font:inherit; letter-spacing:normal }
+.sp-shell .compact-project-list .project-icon-fallback {
+  display:grid; place-items:center; background:var(--sp-indigo-soft); color:var(--sp-indigo);
+  font:650 var(--sp-text-body)/1.4 var(--sp-font-display);
+}
+
+.sp-shell .project-icon-overlay {
+  position:absolute; bottom:10px; left:10px; display:grid; place-items:center;
+  width:32px; height:32px; border-radius:9px; object-fit:cover;
+  border:1px solid var(--sp-border-subtle); box-shadow:var(--sp-shadow-sm);
+}

@@ -1,0 +1,98 @@
+/* Bridge the legacy font names while their selectors are still in use. */
+:root {
+  --sans: var(--sp-font-sans);
+  --mono: var(--sp-font-mono);
+}
+
+/* Apply the new palette to legacy aliases only inside an upgraded surface. */
+.sp-theme {
+  --bg: var(--sp-bg-canvas);
+  --panel: var(--sp-surface);
+  --panel-raised: var(--sp-surface-raised);
+  --panel-hover: var(--sp-surface-hover);
+  --line: var(--sp-border-subtle);
+  --line-strong: var(--sp-border-strong);
+  --text: var(--sp-text-primary);
+  --text-soft: var(--sp-text-secondary);
+  --muted: var(--sp-text-secondary);
+  --faint: var(--sp-text-tertiary);
+  --accent: var(--sp-accent);
+  --accent-ink: var(--sp-accent-ink);
+  --accent-soft: var(--sp-accent-soft);
+  --green: var(--sp-playable);
+  --green-soft: var(--sp-playable-soft);
+  --red: var(--sp-danger);
+  --red-soft: var(--sp-danger-soft);
+  --blue: var(--sp-indigo);
+
+  color: var(--sp-text-primary);
+  font: var(--sp-weight-body) var(--sp-text-body)/var(--sp-leading-body) var(--sp-font-sans);
+}
+
+.sp-button,
+.sp-input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--sp-space-2) var(--sp-space-3);
+  border: 1px solid var(--sp-border-strong);
+  border-radius: var(--sp-radius-control);
+  background: var(--sp-surface);
+  color: var(--sp-text-primary);
+  font: var(--sp-weight-ui) var(--sp-text-ui)/var(--sp-leading-ui) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-ui);
+}
+
+.sp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-space-2);
+  cursor: pointer;
+}
+
+.sp-button:hover:not(:disabled) {
+  background: var(--sp-surface-hover);
+}
+
+.sp-button--primary {
+  border-color: transparent;
+  background: var(--sp-accent);
+  /* Deep ink stays legible on coral in both palettes. */
+  color: var(--sp-primary-button-ink);
+}
+
+.sp-button--primary:hover:not(:disabled) {
+  background: var(--sp-accent-hover);
+}
+
+.sp-button:disabled,
+.sp-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.sp-button:focus-visible,
+.sp-input:focus-visible {
+  outline: 2px solid var(--sp-indigo);
+  outline-offset: 2px;
+}
+
+.sp-input::placeholder {
+  color: var(--sp-text-secondary);
+}
+
+.sp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  padding: var(--sp-space-1) var(--sp-space-2);
+  border-radius: var(--sp-radius-badge);
+  background: var(--sp-surface-sunken);
+  color: var(--sp-text-primary);
+  font: var(--sp-weight-micro) var(--sp-text-micro)/var(--sp-leading-micro) var(--sp-font-sans);
+  letter-spacing: var(--sp-tracking-micro);
+}
+
+.sp-badge--playable {
+  background: var(--sp-playable-soft);
+}

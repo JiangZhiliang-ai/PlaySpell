@@ -31,10 +31,15 @@ const repairSignals = new Set([
   'harness/repair/attempt-started',
 ]);
 
-export function translateAction(event: AgentEvent, attempt = 1, engine?: GameEngine): string | undefined {
+export function translateAction(
+  event: AgentEvent,
+  attempt = 1,
+  { engine, engineFallbackReason }: Pick<ProgressInput, 'engine' | 'engineFallbackReason'> = {},
+): string | undefined {
   const { method = '', kind, title, message } = event;
   switch (method) {
     case 'engine-advisor/selected':
+      if (engine === 'web' && engineFallbackReason) return '已改用网页版制作';
       return engine === 'godot' || (!engine && /godot/i.test(title))
         ? '已为你选定适合立体场景的游戏引擎'
         : '已为你选定最适合这款玩法的轻快网页游戏引擎';
@@ -141,6 +146,7 @@ type ProgressInput = {
   events: readonly AgentEvent[];
   stage?: PipelineStage;
   engine?: GameEngine;
+  engineFallbackReason?: string;
   fastDemo?: boolean;
   revision?: boolean;
   provisionalBuild?: boolean;
@@ -150,7 +156,7 @@ type ProgressInput = {
 };
 
 export function translateProgress(input: ProgressInput) {
-  const { status, stage, engine } = input;
+  const { status, stage } = input;
   const runs = splitRuns(input.events);
   const events = runs[runs.length - 1];
   const start = events.find((e) => e.method === 'harness/run/started');
@@ -221,7 +227,7 @@ export function translateProgress(input: ProgressInput) {
       if (modules.size) checked.add(2);
     }
     if (/^assets\/(image|audio)(-api)?-generated$/.test(method)) checked.add(1);
-    const line = translateAction(event, attempts || 1, engine);
+    const line = translateAction(event, attempts || 1, input);
     if (line && !(since.test && (kind === 'tool' || kind === 'file'))) {
       action = attempts && line === ready ? '修复版已就绪，正在复检…' : line;
     }

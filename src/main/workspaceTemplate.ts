@@ -20,7 +20,7 @@ import { IMAGE_INGESTION_INSTRUCTIONS } from './imageGenerationPolicy.js';
 export type WorkspaceProject = Pick<
   ProjectRecord,
   'id' | 'name' | 'idea' | 'createdAt' | 'model' | 'targetFrameRate'
-> & { engine?: ProjectRecord['engine'] };
+> & Pick<ProjectRecord, 'enginePreference' | 'engineFallbackReason'> & { engine?: ProjectRecord['engine'] };
 
 export const PLAYSPELL_HOST_RUNTIME_POLICY_START = '<!-- PLAYSPELL:HOST-RUNTIME-POLICY:START -->';
 export const PLAYSPELL_HOST_RUNTIME_POLICY_END = '<!-- PLAYSPELL:HOST-RUNTIME-POLICY:END -->';
@@ -154,6 +154,8 @@ function workspaceFiles(project: WorkspaceProject): Record<string, string> {
     model: project.model,
     targetFrameRate: project.targetFrameRate,
     engine,
+    enginePreference: project.enginePreference,
+    engineFallbackReason: project.engineFallbackReason,
     starter: engine === 'godot' ? 'playspell-godot-4-neutral' : 'playspell-browser-neutral',
   };
 

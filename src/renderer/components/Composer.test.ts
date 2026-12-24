@@ -101,7 +101,8 @@ describe('Composer', () => {
   it('layers the settings and offers only persistent modes as defaults', () => {
     const markup = renderToStaticMarkup(createElement(SettingsModal, {
       initialSection: 'defaults',
-      value: { ...settings, defaultApprovalMode: 'auto', defaultWorkspace: '/tmp', theme: 'light' },
+      value: { ...settings, defaultApprovalMode: 'auto', defaultWorkspace: '/tmp', projectLocationMode: 'default',
+        showGodotRecommendation: true, theme: 'light' },
       runtime: { models } as Parameters<typeof SettingsModal>[0]['runtime'],
       onClose: vi.fn(), onSaved: vi.fn(), onRuntime: vi.fn(),
     }));

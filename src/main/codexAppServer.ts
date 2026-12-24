@@ -1,4 +1,6 @@
 import { BRAND } from '../shared/brand.js';
+import type { ModelServiceInput } from '../shared/modelService.js';
+import { startModelBridge } from './modelBridge.js';
 import { EventEmitter } from 'node:events';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
@@ -161,12 +163,15 @@ export interface StartTurnOptions {
 export interface CodexAppServerOptions {
   /** Optional app-owned Codex home. Omitted by CLI smoke tests to use the signed-in user runtime. */
   codexHome?: string;
+  modelService?: () => ModelServiceInput | null;
 }
 
 const TURN_TIMEOUT_MS = 20 * 60 * 1_000;
 
 export class CodexAppServer extends EventEmitter {
   readonly #configuredCodexHome: string | null;
+  readonly #modelService: CodexAppServerOptions['modelService'];
+  #bridge: Awaited<ReturnType<typeof startModelBridge>> | null = null;
   #child: ChildProcessWithoutNullStreams | null = null;
   #peer: JsonRpcPeer | null = null;
   #startPromise: Promise<RuntimeStatus> | null = null;
@@ -181,6 +186,7 @@ export class CodexAppServer extends EventEmitter {
     if (options.codexHome && !isAbsolute(options.codexHome)) {
       throw new Error('Codex home must be an absolute path');
     }
+    this.#modelService = options.modelService;
     this.#configuredCodexHome = options.codexHome ? resolve(options.codexHome) : null;
   }
 
@@ -202,11 +208,13 @@ export class CodexAppServer extends EventEmitter {
 
   async refresh(): Promise<RuntimeStatus> {
     await this.start();
+    const generation = this.#generation;
     const [account, models, capabilities] = await Promise.all([
       this.readAccount(),
       this.listModels(),
       this.readModelProviderCapabilities().catch(() => emptyRuntimeCapabilities()),
     ]);
+    this.#assertGeneration(generation);
     this.#runtime = {
       ...this.#runtime,
       account,
@@ -220,6 +228,7 @@ export class CodexAppServer extends EventEmitter {
   }
 
   async readModelProviderCapabilities(): Promise<RuntimeCapabilities> {
+    if (this.#bridge) return emptyRuntimeCapabilities();
     const result = await this.#request<ModelProviderCapabilitiesResponse>(
       'modelProvider/capabilities/read',
       {},
@@ -233,6 +242,7 @@ export class CodexAppServer extends EventEmitter {
   }
 
   async readAccount(): Promise<RuntimeAccount | null> {
+    if (this.#bridge) return { type: 'model-service', email: null, planType: null };
     const result = await this.#request<AccountReadResponse>('account/read', {
       refreshToken: false,
     });
@@ -245,6 +255,7 @@ export class CodexAppServer extends EventEmitter {
   }
 
   async listModels(): Promise<ModelOption[]> {
+    if (this.#bridge) return [this.#bridge.modelOption];
     const models: ModelOption[] = [];
     let cursor: string | null = null;
     for (let page = 0; page < 10; page += 1) {
@@ -342,6 +353,7 @@ export class CodexAppServer extends EventEmitter {
 
   async startLogin(): Promise<LoginStartResult> {
     await this.start();
+    if (this.#bridge) throw new Error('请先切回 Codex 登录（内置）。');
     return this.#request<LoginStartResult>('account/login/start', {
       type: 'chatgpt',
       useHostedLoginSuccessPage: true,
@@ -351,6 +363,7 @@ export class CodexAppServer extends EventEmitter {
 
   async logout(): Promise<RuntimeStatus> {
     await this.start();
+    if (this.#bridge) throw new Error('请先切回 Codex 登录（内置）。');
     await this.#request<Record<string, never>>('account/logout');
     return this.refresh();
   }
@@ -359,7 +372,7 @@ export class CodexAppServer extends EventEmitter {
     await this.start();
     const result = await this.#request<ThreadResponse>('thread/start', {
       cwd: options.cwd,
-      ...(options.model ? { model: options.model } : {}),
+      ...this.#modelOverride(options.model),
       sandbox: options.sandbox ?? 'workspace-write',
       approvalPolicy: options.approvalPolicy ?? 'on-request',
       ...(options.developerInstructions
@@ -377,7 +390,7 @@ export class CodexAppServer extends EventEmitter {
     const result = await this.#request<ThreadResponse>('thread/resume', {
       threadId,
       cwd: options.cwd,
-      ...(options.model ? { model: options.model } : {}),
+      ...this.#modelOverride(options.model),
       sandbox: options.sandbox ?? 'workspace-write',
       approvalPolicy: options.approvalPolicy ?? 'on-request',
       ...(options.developerInstructions
@@ -401,8 +414,8 @@ export class CodexAppServer extends EventEmitter {
         })),
       ],
       ...(options.cwd ? { cwd: options.cwd } : {}),
-      ...(options.model ? { model: options.model } : {}),
-      ...(options.effort ? { effort: options.effort } : {}),
+      ...this.#modelOverride(options.model),
+      ...(!this.#bridge && options.effort ? { effort: options.effort } : {}),
       ...(options.approvalPolicy ? { approvalPolicy: options.approvalPolicy } : {}),
     });
     return result.turn.id;
@@ -460,6 +473,8 @@ export class CodexAppServer extends EventEmitter {
 
   async stop(): Promise<void> {
     this.#generation += 1;
+    this.#bridge?.close();
+    this.#bridge = null;
     const child = this.#child;
     const peer = this.#peer;
     this.#child = null;
@@ -504,10 +519,18 @@ export class CodexAppServer extends EventEmitter {
       this.#assertGeneration(generation);
       const version = readCodexVersion(binaryPath);
       this.#assertGeneration(generation);
-      child = spawn(binaryPath, ['app-server', '--listen', 'stdio://', '--strict-config'], {
+      const service = this.#modelService?.();
+      if (service) {
+        const bridge = await startModelBridge(service);
+        if (generation !== this.#generation) bridge.close();
+        this.#assertGeneration(generation);
+        this.#bridge = bridge;
+      }
+      child = spawn(binaryPath, ['app-server', '--listen', 'stdio://', '--strict-config', ...(this.#bridge?.args ?? [])], {
         cwd: process.cwd(),
         env: {
           ...process.env,
+          ...this.#bridge?.env,
           RUST_LOG: process.env.RUST_LOG ?? 'warn',
           LOG_FORMAT: 'json',
           ...(this.#configuredCodexHome ? { CODEX_HOME: this.#configuredCodexHome } : {}),
@@ -571,11 +594,18 @@ export class CodexAppServer extends EventEmitter {
       if (this.#child === child) this.#child = null;
       if (child && child.exitCode === null) child.kill('SIGTERM');
       if (generation === this.#generation) {
+        this.#bridge?.close();
+        this.#bridge = null;
         this.#runtime = { ...this.#runtime, state: 'error', error: message };
         this.emit('status', this.status);
       }
       throw error;
     }
+  }
+
+  #modelOverride(requested?: string | null) {
+    const model = this.#bridge?.modelOption.model ?? requested;
+    return model ? { model } : {};
   }
 
   #request<T>(method: string, params?: unknown): Promise<T> {
@@ -640,6 +670,8 @@ export class CodexAppServer extends EventEmitter {
 
   #handleExit(child: ChildProcessWithoutNullStreams, error: Error): void {
     if (this.#child !== child) return;
+    this.#bridge?.close();
+    this.#bridge = null;
     this.#peer?.close(error);
     this.#peer = null;
     this.#child = null;

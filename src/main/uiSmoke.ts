@@ -158,9 +158,9 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
     await wait(element('.sp-rail .brand-copy') + '.textContent.includes(' + JSON.stringify(BRAND.productName) + ')');
     await has('.home-recent-card');
     await has('.sp-home .sp-voice-trigger');
-    await click('.sp-location summary');
-    await has('.sp-location[open] input[type=checkbox]');
-    await click('.sp-location summary');
+    await has('.home-project-location [aria-label="保存到"]');
+    await wait(element('.home-project-path') + '.textContent.endsWith("/新游戏")');
+    await wait(element('.home-project-type select') + '.value === "auto"');
     await click('.sp-home .sp-approval-mode__trigger');
     await has('.sp-approval-mode__option');
     await click('.sp-home .sp-approval-mode__trigger');
@@ -253,16 +253,114 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
     await wait('!' + element('.sp-settings'));
   }
   await click('.home-idea-starters button');
+  await wait(element('.home-project-path') + '.textContent.includes("水彩手绘风")');
   await click('.sp-home-launch-btn');
   await has('.sp-studio-bar [data-status="running"]');
+  await wait('!' + element('.sp-engine-notice') + ' && !' + element('.sp-godot-setup'));
   await wait(element('.sp-title strong') + '.textContent !== "手动选址测试"');
   await click('.compact-create');
-  await click('.home-idea-starters button');
-  await click('.sp-location summary');
-  await click('.sp-location input');
-  await wait(element('.sp-location input') + '.checked');
+  await click('.home-project-location [aria-label="保存到"]');
+  await wait(element('.home-project-path') + '.textContent.endsWith("/手动选择/手动选址测试")');
+  await click('.home-location-actions button:nth-child(2)');
+  await wait(element('.home-project-path') + '.textContent.endsWith("/新游戏")');
+  await click('.sp-home [aria-label="设置"]');
+  await click('.sp-settings__nav button[data-section="defaults"]');
+  await click('.sp-settings input[name="sp-location-mode"][value="ask"]');
+  await click('.sp-settings .modal-footer .sp-button--primary');
+  await wait(element('.sp-settings .modal-footer [role="status"]') + '.textContent.includes("已保存")');
+  await click('.sp-settings .modal-header button');
+  await wait(element('.home-project-location') + '.textContent.includes("开始时会请你选文件夹")');
+  await click('.home-idea-starters button:last-child');
+  const setEngineType = (type: 'godot' | 'auto') => js(`(() => {
+    const select = ${element('.home-project-type select')};
+    select.value = ${JSON.stringify(type)};
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+  })()`);
+  const godotAction = (label: string) => `[...document.querySelectorAll('.sp-godot-setup .modal-footer button')]
+    .find(button => button.textContent.trim() === ${JSON.stringify(label)})`;
+  const chooseGodotAction = async (label: string) => {
+    const button = godotAction(label);
+    await wait(button + ' && !(' + button + ').disabled');
+    await js('(' + button + ').click()');
+  };
+  const checkGodotLayout = async () => {
+    const [width, height] = window.getContentSize();
+    const [minWidth, minHeight] = window.getMinimumSize();
+    const initialTheme = await js('document.documentElement.dataset.theme');
+    const toggle = '.sp-home [aria-label="切换主题"]';
+    const sizes = [[width, height], [minWidth, 620], [360, 570]] as const;
+    window.setMinimumSize(360, 570);
+    try {
+      for (const theme of ['light', 'dark']) {
+        if (await js('document.documentElement.dataset.theme') !== theme) await click(toggle);
+        await wait('document.documentElement.dataset.theme === ' + JSON.stringify(theme));
+        for (const [testWidth, testHeight] of sizes) {
+          window.setContentSize(testWidth, testHeight);
+          await wait('window.innerWidth === ' + testWidth);
+          const fits = await js(`(() => {
+            const dialog = document.querySelector('.sp-godot-setup');
+            const bounds = dialog.getBoundingClientRect();
+            const sections = [...dialog.querySelectorAll('.modal-header, .modal-content, .modal-footer')];
+            const insets = sections.map(section => {
+              const css = getComputedStyle(section);
+              return [Number.parseFloat(css.paddingLeft), Number.parseFloat(css.paddingRight)];
+            });
+            const inside = (node, section, index) => {
+              const r = node.getBoundingClientRect();
+              const s = section.getBoundingClientRect();
+              return r.left >= s.left + insets[index][0] - 1 && r.right <= s.right - insets[index][1] + 1
+                && node.scrollWidth <= node.clientWidth + 1;
+            };
+            const [header, content, footer] = sections;
+            return bounds.left >= 0 && bounds.right <= innerWidth && dialog.scrollWidth <= dialog.clientWidth + 1
+              && insets.every(([left, right]) => left >= 14 && left === right && left === insets[0][0])
+              && inside(header.querySelector('h2'), header, 0)
+              && [...content.querySelectorAll('p, label')].every(node => inside(node, content, 1))
+              && [...footer.querySelectorAll('button')].every(node => inside(node, footer, 2));
+          })()`);
+          if (!fits) throw new Error(`Godot 提示布局超出边距 · ${theme} · ${testWidth}px`);
+        }
+      }
+    } finally {
+      window.setContentSize(width, height);
+      window.setMinimumSize(minWidth, minHeight);
+      if (await js('document.documentElement.dataset.theme') !== initialTheme) await click(toggle);
+    }
+  };
+  await setEngineType('godot');
+  await wait(element('.home-project-type') + '.textContent.includes("网页导出模板")');
   await click('.sp-home-launch-btn');
+  await has('.sp-godot-setup');
+  await wait(godotAction('打开环境设置') + ' && !' + element('.sp-godot-reminder'));
+  await wait(element('.home-project-path') + '.textContent.endsWith("/手动选择/手动选址测试")');
+  await click('.sp-godot-setup .modal-header button');
+  await setEngineType('auto');
+  const beforeCancel = await js('window.playspell.bootstrap().then(state => state.projects.length)');
+  await click('.sp-home-launch-btn');
+  await wait(element('.sp-godot-setup h2') + '?.textContent === "这款游戏更适合用 Godot"');
+  await wait(godotAction('现在安装') + ' && ' + godotAction('先用网页版做') + ' && ' + godotAction('取消'));
+  await has('.sp-godot-reminder input');
+  await checkGodotLayout();
+  await chooseGodotAction('取消');
+  await wait('!' + element('.sp-godot-setup'));
+  if (await js('window.playspell.bootstrap().then(state => state.projects.length)') !== beforeCancel) {
+    throw new Error('取消 Godot 推荐时仍创建了项目');
+  }
+  await click('.sp-home-launch-btn');
+  await chooseGodotAction('现在安装');
+  await has('.sp-settings .environment-settings');
+  await wait('!' + element('.sp-godot-setup'));
+  await click('.sp-settings .modal-header button');
+  await click('.home-location-actions button:first-child');
+  await wait(element('.home-project-location [role="status"]') + '?.textContent.includes("已设为默认位置")');
+  await click('.sp-home-launch-btn');
+  await has('.sp-godot-setup');
+  await click('.sp-godot-reminder input');
+  await wait(element('.sp-godot-reminder input') + '.checked && !' + element('.sp-godot-reminder input') + '.disabled');
+  await chooseGodotAction('先用网页版做');
   await has('.sp-studio-bar [data-status="running"]');
+  await wait(element('.sp-engine-notice') + '?.textContent.includes("画面和玩法可能会简单一些")');
+  await wait('document.body.innerText.includes("已改用网页版制作") && !document.body.innerText.includes("已为你选定最适合这款玩法的轻快网页游戏引擎")');
   await wait(element('.sp-title strong') + '.textContent === "手动选址测试"');
   const fresh = '手动选址测试';
   await has(rail(fresh) + ' .project-icon-fallback');
@@ -271,5 +369,11 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
   await deliver(fresh, artwork);
   const after = await imageReady(rail(fresh), 'ai');
   if (before === after) throw new Error('新项目图标未替换');
+  await click('.sp-studio-bar button:nth-child(2)');
+  const folder = '.library-folder[aria-label^="在访达中显示 手动选址测试"]';
+  await wait(element(folder) + '?.textContent.endsWith("/手动选择/手动选址测试")');
+  await wait(element(folder) + '.previousElementSibling.textContent.includes("网页游戏")');
+  await click(folder);
+  process.stdout.write('Creation options · lightweight Web, Godot setup, cancel, install, choose Web, mute reminder and library location\n');
   process.stdout.write('New project · initial → square asset → AI icon without navigation\n');
 }

@@ -286,13 +286,14 @@ export function App() {
     setError('');
     setHomeLaunching(true);
     try {
-      const directory = input.chooseDirectory ? await window.playspell.chooseProjectDirectory() : null;
-      if (input.chooseDirectory && !directory) return;
       const project = await window.playspell.createProject({
         idea: input.idea,
-        ...(directory ? {projectDirectory: directory} : {}),
+        projectDirectory: input.projectDirectory,
+        enginePreference: input.enginePreference,
+        useWebFallback: input.useWebFallback,
         model: input.model,
       }, input.attachments);
+      if ('godotSetup' in project) return project.godotSetup;
       if (project.status === 'failed') {
         throw new Error(project.lastError ?? '项目创建失败');
       }
@@ -496,7 +497,7 @@ export function App() {
             <button type="button" className="sp-title" aria-label="重命名游戏" onClick={() => setRenameTarget(selected)}>
               <strong>{selected.name}</strong><Pencil/>
             </button>
-            <span className="sp-badge">{selected.engine === 'godot' ? '立体游戏' : '网页游戏'}</span>
+            <span className="sp-badge">{selected.engine === 'godot' ? 'Godot' : '网页游戏'}</span>
             <span className="sp-badge" data-status={selected.status}>
               {selected.status === 'completed' ? '可直接玩' : PROJECT_STATUS_LABELS[selected.status]}
             </span>
@@ -546,6 +547,7 @@ export function App() {
             busy={homeLaunching || changingMode}
             focusSignal={homeFocusSignal}
             onLaunch={launchFromHome}
+            onSettingsSaved={setSettings}
             onOpenProject={navigateToProject}
             onOpenRail={() => setRailOpen(true)}
             onOpenSettings={openSettings}

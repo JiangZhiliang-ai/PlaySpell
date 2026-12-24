@@ -71,7 +71,7 @@ export function ModelPicker({
   const isDefaultSelection = Boolean(
     fallbackModel
       && activeModel?.model === fallbackModel.model
-      && (!defaultEffort || activeEffort === defaultEffort),
+      && (!efforts.length || !defaultEffort || activeEffort === defaultEffort),
   );
 
   useEffect(() => {
@@ -212,7 +212,7 @@ export function ModelPicker({
               <ChevronRight size={14} />
             </button>
             {section === 'model' ? (
-              <div className="home-model-options" role="listbox" aria-label="选择 Codex 模型">
+              <div className="home-model-options" role="listbox" aria-label={efforts.length ? '选择 Codex 模型' : '选择模型'}>
                 {models.map((item) => {
                   const selected = item.model === activeModel?.model;
                   return (
@@ -237,7 +237,7 @@ export function ModelPicker({
             ) : null}
           </div>
 
-          <div className="home-model-section">
+          {efforts.length > 0 && <div className="home-model-section">
             <button
               className={`home-model-row ${section === 'effort' ? 'is-open' : ''}`}
               type="button"
@@ -272,7 +272,7 @@ export function ModelPicker({
                 })}
               </div>
             ) : null}
-          </div>
+          </div>}
 
           <div className="home-model-divider" role="separator" />
 

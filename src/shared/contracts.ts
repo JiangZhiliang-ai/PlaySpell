@@ -1,3 +1,4 @@
+import type { ModelService, ModelServiceInput } from './modelService.js';
 import type { DesignCard, DesignCardDecision, PendingDesignCard } from './designCard.js';
 
 export type PipelineStage =
@@ -24,6 +25,7 @@ export const DEFAULT_TARGET_FRAME_RATE: TargetFrameRate = 60;
 
 export const GAME_ENGINES = ['web', 'godot'] as const;
 export type GameEngine = (typeof GAME_ENGINES)[number];
+export type GameEnginePreference = 'auto' | GameEngine;
 export const DEFAULT_GAME_ENGINE: GameEngine = 'web';
 
 export function isGameEngine(value: unknown): value is GameEngine {
@@ -63,6 +65,8 @@ export interface ProjectRecord {
   stage: PipelineStage;
   /** Creation-time Engine Advisor decision. Existing projects migrate to web. */
   engine: GameEngine;
+  enginePreference?: GameEnginePreference;
+  engineFallbackReason?: string;
   /** Host-selected simulation/presentation target for generated game code and animation variants. */
   targetFrameRate: TargetFrameRate;
   model: string | null;
@@ -125,6 +129,7 @@ export interface RuntimeCapabilities {
 }
 
 export interface RuntimeStatus {
+  modelService?: ModelService | null;
   state: 'stopped' | 'starting' | 'ready' | 'error';
   binaryPath: string | null;
   version: string | null;
@@ -137,6 +142,8 @@ export interface RuntimeStatus {
 
 export interface AppSettings {
   defaultWorkspace: string;
+  projectLocationMode: 'default' | 'ask';
+  showGodotRecommendation: boolean;
   defaultModel: string | null;
   defaultEffort: string;
   defaultApprovalMode: DefaultApprovalMode;
@@ -202,9 +209,24 @@ export interface CreateProjectInput {
   idea: string;
   projectDirectory?: string;
   model?: string | null;
+  enginePreference?: GameEnginePreference;
+  useWebFallback?: boolean;
 }
 
-/** Main-only store input. Renderer creation requests never choose the engine or a parent directory. */
+export interface GodotSetupIssue {
+  automatic: boolean;
+  missing: 'editor' | 'web-templates';
+  version: string | null;
+}
+
+export type CreateProjectResult = ProjectRecord | { godotSetup: GodotSetupIssue };
+
+export interface SelectedProjectDirectory {
+  path: string;
+  parent: string;
+}
+
+/** Main-only store input. Main decides the engine and validates the directory. */
 export interface ProjectStoreCreateInput {
   name: string;
   idea: string;
@@ -215,6 +237,8 @@ export interface ProjectStoreCreateInput {
   model?: string | null;
   /** Omitted only by legacy/store tests, where it migrates to the browser engine. */
   engine?: GameEngine;
+  enginePreference?: GameEnginePreference;
+  engineFallbackReason?: string;
 }
 
 export interface RunProjectInput {
@@ -484,13 +508,16 @@ export interface LoginStartResult {
 
 export interface PlaySpellApi {
   bootstrap(): Promise<BootstrapPayload>;
+  saveModelService(input: ModelServiceInput | null): Promise<RuntimeStatus>;
+  testModelService(input: ModelServiceInput): Promise<void>;
   refreshRuntime(): Promise<RuntimeStatus>;
   startLogin(): Promise<LoginStartResult>;
   logout(): Promise<RuntimeStatus>;
   chooseDirectory(): Promise<string | null>;
-  chooseProjectDirectory(): Promise<string | null>;
+  chooseProjectDirectory(): Promise<SelectedProjectDirectory | null>;
+  previewProjectDirectory(idea: string): Promise<string>;
   /** Files stay opaque in Renderer; Preload resolves their native paths for Main. */
-  createProject(input: CreateProjectInput, files?: readonly unknown[]): Promise<ProjectRecord>;
+  createProject(input: CreateProjectInput, files?: readonly unknown[]): Promise<CreateProjectResult>;
   renameProject(projectId: string, name: string): Promise<ProjectRecord>;
   setProjectPinned(projectId: string, pinned: boolean): Promise<ProjectRecord>;
   /** Permanently removes the catalog record and its verified workspace directory. */

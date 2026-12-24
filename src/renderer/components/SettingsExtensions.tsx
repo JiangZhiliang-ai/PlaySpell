@@ -445,16 +445,21 @@ export function useExtensionSettings(onMessage: (message: string) => void) {
 
 export type ExtensionSettingsController = ReturnType<typeof useExtensionSettings>;
 
-export function MediaApiSettings({ controller }: { controller: ExtensionSettingsController }) {
+export function MediaApiSettings({ controller, externalModel = false }: {
+  controller: ExtensionSettingsController;
+  externalModel?: boolean;
+}) {
   return (
     <section>
       <SettingsPanelHeading
         eyebrow=""
         title="图像与声音服务"
-        description="使用内置生图和程序化音效即可开始制作。想用特定图像服务、配乐或声音时，可在此配置。"
+        description={externalModel ? '使用外部模型时，需要单独配置图像服务。基础音效可以直接用。'
+          : '使用内置生图和程序化音效即可开始制作。想用特定图像服务、配乐或声音时，可在此配置。'}
       />
       <p className="sp-settings__notice" role="note">
-        Codex 内置生图和基础音效无需另填密钥。配置第三方服务后，密钥由系统钥匙串保护。
+        {externalModel ? '这里填写图像服务的密钥。想用内置生图，请先在「模型服务」里切回 Codex。'
+          : 'Codex 内置生图和基础音效无需另填密钥。配置第三方服务后，密钥由系统钥匙串保护。'}
       </p>
       {!controller.supported ? <BridgeNotice /> : null}
       <div className="provider-rack">
@@ -473,7 +478,7 @@ export function MediaApiSettings({ controller }: { controller: ExtensionSettings
         <Sparkles size={16} />
         <div>
           <strong>内置服务与连接检查</strong>
-          <details><summary>查看技术详情</summary><span>图像优先使用已配置 API，否则由 Codex ImageGen 接管。3D 始终先走已配置 API；未配置时，{BRAND.productName} 在宿主内用 Three.js 自动导出可由 Godot 直接导入的 GLB。MiniMax 仅负责音乐、语音和人声音效；枪声、爆炸等通用 SFX 使用程序化回退。MiniMax 音频检查会发起一次极短 Speech 鉴权探测，但 Music 3.0 账户资格仍在首次实际音乐生成时确认。其他服务的实际模型可用性也在生成时确认。</span></details>
+          <details><summary>查看技术详情</summary><span>图像优先使用已配置 API。只有内置模型服务可以使用 Codex ImageGen。3D 始终先走已配置 API；未配置时，{BRAND.productName} 在宿主内用 Three.js 自动导出可由 Godot 直接导入的 GLB。MiniMax 仅负责音乐、语音和人声音效；枪声、爆炸等通用 SFX 使用程序化回退。MiniMax 音频检查会发起一次极短 Speech 鉴权探测，但 Music 3.0 账户资格仍在首次实际音乐生成时确认。其他服务的实际模型可用性也在生成时确认。</span></details>
         </div>
       </div>
     </section>

@@ -1,0 +1,25 @@
+.sp-model-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-space-2);
+  margin-block: var(--sp-space-2);
+}
+.sp-model-fields label {
+  display: grid;
+  gap: var(--sp-space-1);
+  min-width: 0;
+  font-size: var(--sp-text-ui);
+}
+.sp-model-fields label:nth-child(n+3) { grid-column: 1 / -1; }
+.sp-model-fields .sp-input { min-width: 0; width: 100%; }
+.sp-model-fields input:read-only { color: var(--sp-text-secondary); }
+.sp-model-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-space-2);
+  margin-top: var(--sp-space-2);
+}
+.sp-model-actions:empty { display: none; }
+.sp-model-service .settings-page-heading { padding-bottom: var(--sp-space-2); }
+.sp-model-service .sp-settings__group { margin-top: var(--sp-space-2); }
+.sp-model-service .sp-settings__group p { margin-block: var(--sp-space-1); }

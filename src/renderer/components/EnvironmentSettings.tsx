@@ -6,6 +6,7 @@ import {
   CircleX,
   Code2,
   Cpu,
+  ExternalLink,
   FolderOpen,
   Gamepad2,
   RefreshCw,
@@ -175,6 +176,12 @@ export function EnvironmentSettings({ onMessage }: EnvironmentSettingsProps) {
             tool={tool}
             action={tool.id === 'godot' ? (
               <div className="environment-tool-actions">
+                {tool.state !== 'ready' ? (
+                  <a className="secondary-button compact" href="https://godotengine.org/download/"
+                    target="_blank" rel="noreferrer">
+                    <ExternalLink size={13} aria-hidden="true" /> 下载 Godot 4
+                  </a>
+                ) : null}
                 <button
                   className="secondary-button compact"
                   type="button"

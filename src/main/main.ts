@@ -4,7 +4,7 @@ import { prepareUserData } from './storageMigration.js';
 import { deliveryPreflight } from './deliveryPreflight.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm, rmdir, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,7 @@ import type {
   ApprovalRun,
   BootstrapPayload,
   CreateProjectInput,
+  CreateProjectResult,
   EnvironmentStatusSnapshot,
   EnvironmentToolStatus,
   ExtensionSettingsSnapshot,
@@ -54,6 +55,9 @@ import {
 import { AssetStore } from './assetStore.js';
 import { AssetPlanStore } from './assetPlanStore.js';
 import { ApprovalBroker } from './approvalBroker.js';
+import type { ModelServiceInput } from '../shared/modelService.js';
+import { ModelServiceStore } from './modelServiceStore.js';
+import { testModelService } from './modelBridge.js';
 import { CodexAppServer } from './codexAppServer.js';
 import { DesignCardStore } from './designCardStore.js';
 import { DESIGN_CARD_FIELDS, DESIGN_CARD_KEYS, type DesignCardDecision } from '../shared/designCard.js';
@@ -61,8 +65,8 @@ import { EVAL_EFFORT, EVAL_MODEL, EvalRecorder } from './evaluation.js';
 import { EventLog } from './eventLog.js';
 import { notificationToEvent, routeThreadId, type ThreadRoute } from './eventMapper.js';
 import {
-  GameEngineAdvisor,
-  type EngineAdvisorAttachment,
+  decideGameEngine,
+  GodotSetupRequired,
 } from './gameEngineAdvisor.js';
 import { GodotEnvironmentService } from './godotEnvironmentService.js';
 import {
@@ -96,6 +100,7 @@ import {
   listMediaProviderPresets,
   MediaProviderStore,
   type MediaProviderSummary,
+  type MediaProviderSecretCodec,
 } from './mediaProviderStore.js';
 import { MEDIA_DYNAMIC_TOOLS, MediaToolBroker } from './mediaToolBroker.js';
 import { PreviewServer } from './previewServer.js';
@@ -112,6 +117,7 @@ import {
 } from './projectReferenceStore.js';
 import {
   ProjectStore,
+  previewWorkspaceDirectory,
   resolveEmptyProjectDirectory,
   resolveExistingProjectDirectory,
 } from './projectStore.js';
@@ -143,10 +149,16 @@ if (evaluation) {
 
 app.setName(BRAND.productName);
 
+let modelServices: ModelServiceStore;
+let switchingModelService = false;
+let creatingProjects = 0;
 const runtime = new CodexAppServer({
+  modelService: () => {
+    const service = modelServices.current;
+    return service && modelServices.resolve(service);
+  },
   codexHome: join(app.getPath('userData'), 'codex-home'),
 });
-const engineAdvisor = new GameEngineAdvisor(runtime);
 const harness = new GameHarness(runtime);
 const designCards = new DesignCardStore((projectId, pending) => {
   broadcast('playspell:event:design-card', { projectId, pending });
@@ -247,7 +259,7 @@ async function launch(): Promise<void> {
   imageGenerationAttestations = new ImageGenerationAttestationStore(
     join(userData, 'image-generation-attestations.json'),
   );
-  mediaProviderStore = new MediaProviderStore(join(userData, 'media-providers.json'), {
+  const secretCodec: MediaProviderSecretCodec = {
     isAvailable: () => safeStorage.isEncryptionAvailable(),
     seal: (plaintext) => `electron-safe-storage:v1:${safeStorage.encryptString(plaintext).toString('base64')}`,
     open: (sealed) => {
@@ -263,6 +275,12 @@ async function launch(): Promise<void> {
       }
       return safeStorage.decryptString(encrypted);
     },
+  };
+  mediaProviderStore = new MediaProviderStore(join(userData, 'media-providers.json'), secretCodec);
+  modelServices = new ModelServiceStore(join(userData, 'model-service.json'), {
+    ...secretCodec,
+    isAvailable: () => secretCodec.isAvailable() &&
+      (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
   });
   mediaGenerationService = new MediaGenerationService({
     providerStore: mediaProviderStore,
@@ -325,6 +343,7 @@ async function launch(): Promise<void> {
     godotEnvironmentService.init(),
     imageGenerationAttestations.init(),
     mediaProviderStore.init(),
+    modelServices.init(),
     promptTemplateStore.init(),
   ]);
   await recoverInterruptedProjects();
@@ -466,7 +485,8 @@ function bindHarnessEvents(): void {
     if (event.role === 'implementer') {
       void updateProject(event.projectId, {
         threadId: event.threadId,
-        toolsetVersion: GAME_HARNESS_TOOLSET_VERSION,
+        // Never replay a third-party thread into the built-in provider.
+        toolsetVersion: modelServices.current ? 0 : GAME_HARNESS_TOOLSET_VERSION,
       });
     }
   });
@@ -536,47 +556,45 @@ async function runEvaluationCase(recorder: EvalRecorder): Promise<void> {
   }
 }
 
+function projectNameFromIdea(idea: string): string {
+  return Array.from(idea.trim().split(/[。！？!?，,\n]/u)[0].replace(/^(请)?(帮我)?(做|制作|设计)(一个|一款)?/u, '').trim())
+    .slice(0, 20).join('') || '新游戏';
+}
+
 async function createProject(input: CreateProjectInput, attachmentPaths: unknown = []) {
-  const attachments = await inspectCreationAttachments(attachmentPaths);
   if (typeof input?.idea !== 'string' || !input.idea.trim()) throw new Error('请先说说你的游戏想法。');
+  const settings = await projectStore.getSettings();
+  const decision = await decideGameEngine({
+    idea: input.idea,
+    preference: input.enginePreference,
+    useWebFallback: input.useWebFallback,
+    showGodotRecommendation: !evaluation && settings.showGodotRecommendation,
+    inspectGodot: async () => {
+      const status = smokeCapture ? await godotEnvironmentService.getStatus() : await godotEnvironmentService.refresh();
+      return {
+        editorReady: !smokeCapture && status.canCreateProjects,
+        webTemplatesReady: status.canExportProjects && status.exportTemplates.targets.web,
+        templateVersion: status.exportTemplates.expectedVersion,
+      };
+    },
+  });
   if (input.projectDirectory !== undefined &&
       (typeof input.projectDirectory !== 'string' || !input.projectDirectory.trim())) {
     throw new Error('请选择一个空文件夹。');
   }
   const selected = input.projectDirectory === undefined
     ? null : await resolveEmptyProjectDirectory(input.projectDirectory);
-  const settings = await projectStore.getSettings();
-  const projectName = selected ? basename(selected).trim().slice(0, 100)
-    : Array.from(input.idea.trim().split(/[。！？!?，,\n]/u)[0].replace(/^(请)?(帮我)?(做|制作|设计)(一个|一款)?/u, '').trim())
-        .slice(0, 20).join('') || '新游戏';
+  const attachments = await validateCreationAttachments(attachmentPaths);
+  const projectName = selected ? basename(selected).trim().slice(0, 100) : projectNameFromIdea(input.idea);
   if (!projectName) throw new Error('请选择游戏项目文件夹');
-  const godot = smokeCapture ? await godotEnvironmentService.getStatus() : await godotEnvironmentService.refresh();
-  // Never expose other projects under the shared workspace to the read-only advisor.
-  const scratch = selected ? null : await mkdtemp(join(tmpdir(), 'sp-advisor-'));
-  const decision = await engineAdvisor.decide({
-    cwd: selected ?? scratch!,
-    idea: input.idea,
-    model: input?.model,
-    effort: settings.defaultEffort,
-    attachments: attachments.metadata,
-    godot: {
-      canCreateProjects: !smokeCapture && godot.canCreateProjects,
-      canExportWeb: godot.canExportProjects && godot.exportTemplates.targets.web,
-      version: godot.tool.version,
-    },
-  }).finally(async () => { if (scratch) await rmdir(scratch).catch(() => undefined); });
-  if (decision.engine === 'godot' && !godot.canCreateProjects) {
-    throw new Error('引擎判断 Agent 选择了 Godot，但 Godot 4 环境尚未就绪；请先打开设置 → 环境管理。');
-  }
-  const exportGodotStarter = decision.engine === 'godot'
-    && godot.canExportProjects
-    && godot.exportTemplates.targets.web;
   const project = await projectStore.create({
     name: projectName,
     idea: input.idea,
     ...(selected ? {projectDirectory: selected} : {parentDirectory: settings.defaultWorkspace}),
     model: input.model,
     engine: decision.engine,
+    enginePreference: input.enginePreference ?? 'auto',
+    engineFallbackReason: decision.fallbackReason,
   });
   requestGameIcon(project);
   const initialEvent: AgentEvent = {
@@ -600,9 +618,9 @@ async function createProject(input: CreateProjectInput, attachmentPaths: unknown
     timestamp: new Date().toISOString(),
     method: 'engine-advisor/selected',
   });
-  if (attachments.paths.length > 0) {
+  if (attachments.length > 0) {
     try {
-      await importInitialProjectAttachments(project, attachments.paths);
+      await importInitialProjectAttachments(project, attachments);
     } catch (error) {
       const message = `附件导入失败：${asError(error).message}`;
       return updateProject(project.id, {
@@ -614,7 +632,7 @@ async function createProject(input: CreateProjectInput, attachmentPaths: unknown
   }
   if (project.engine === 'godot') {
     try {
-      await verifyGodotProject(project, exportGodotStarter);
+      await verifyGodotProject(project, true);
     } catch (error) {
       return updateProject(project.id, {
         status: 'failed',
@@ -633,6 +651,7 @@ async function startProject(input: RunProjectInput) {
   if (smokeCapture) throw new Error('界面检查期间禁止启动真实制作。');
   validateRunInput(input);
   let project = await projectStore.get(input.projectId);
+  if (switchingModelService) throw new Error('正在切换模型服务，请稍后再试。');
   if (isProjectBusyForMutation(project.id)) {
     throw new Error('该项目已有正在执行或启动中的 Agent');
   }
@@ -655,7 +674,8 @@ async function startProject(input: RunProjectInput) {
     const status = await runtime.start();
     if (!status.account) throw new Error('请先登录 ChatGPT，再启动游戏 Agent');
     const settings = await projectStore.getSettings();
-    const model = input.model ?? project.model ?? settings.defaultModel ?? defaultModel(status.models);
+    const requested = input.model ?? project.model ?? settings.defaultModel;
+    const model = status.models.some(item => item.model === requested) ? requested : defaultModel(status.models);
     const targetFrameRate = project.targetFrameRate;
     const imageProvider = activeMediaProvider('image');
     const audioProvider = activeMediaProvider('audio');
@@ -712,7 +732,7 @@ async function startProject(input: RunProjectInput) {
       running,
       input.prompt.trim(),
       model,
-      input.effort ?? settings.defaultEffort,
+      modelServices.current ? null : input.effort ?? settings.defaultEffort,
       imageGenerationSkill,
       imageGenerationRequirement,
       audioGenerationRequirement,
@@ -744,6 +764,24 @@ function bindIpc(): void {
     };
   });
 
+  handle('playspell:model-service:test', async (_event, input: ModelServiceInput) => {
+    if (smokeCapture) throw new Error('界面检查期间不能连接外部服务。');
+    await testModelService(modelServices.resolve(input));
+  });
+  handle('playspell:model-service:save', async (_event, input: ModelServiceInput | null) => {
+    if (smokeCapture || switchingModelService || creatingProjects || projectRunReservations.size ||
+        backgroundRuns.size || runtime.status.state === 'starting') {
+      throw new Error('正在启动或制作游戏，请等任务结束后切换模型。');
+    }
+    switchingModelService = true;
+    try {
+      await modelServices.save(input);
+      await runtime.stop();
+      return runtimeStatusForUi(await runtime.start().catch(() => runtime.status));
+    } finally {
+      switchingModelService = false;
+    }
+  });
   handle('playspell:runtime:refresh', async () => runtimeStatusForUi(await runtime.refresh()));
   handle('playspell:runtime:login', async () => {
     const result = await runtime.startLogin();
@@ -765,12 +803,17 @@ function bindIpc(): void {
       : await dialog.showOpenDialog(options);
     return result.canceled ? null : result.filePaths[0] ?? null;
   });
+  handle('playspell:project:directory-preview', async (_event, idea: unknown) => {
+    if (typeof idea !== 'string' || idea.length > 50_000) throw new Error('游戏点子太长了。');
+    const { defaultWorkspace } = await projectStore.getSettings();
+    return previewWorkspaceDirectory(defaultWorkspace, projectNameFromIdea(idea));
+  });
   handle('playspell:dialog:project-directory', async () => {
     const settings = await projectStore.getSettings();
     if (smokeCapture) {
-      const selected = join(settings.defaultWorkspace, '手动选址测试');
-      await mkdir(selected);
-      return selected;
+      const path = join(dirname(settings.defaultWorkspace), '手动选择', '手动选址测试');
+      await mkdir(path, { recursive: true });
+      return { path: await resolveEmptyProjectDirectory(path), parent: await realpath(dirname(path)) };
     }
     while (true) {
       const options: Electron.OpenDialogOptions = {
@@ -787,13 +830,14 @@ function bindIpc(): void {
       const selected = result.filePaths[0];
       if (!selected) return null;
       try {
-        return await resolveEmptyProjectDirectory(selected);
+        const path = await resolveEmptyProjectDirectory(selected);
+        return { path, parent: dirname(path) };
       } catch (error) {
         const messageOptions: Electron.MessageBoxOptions = {
           type: 'warning',
-          title: '请选择空文件夹',
-          message: '这个文件夹里已经有内容',
-          detail: `${asError(error).message}\n\n你可以返回 Finder 新建一个文件夹，再选择它。`,
+          title: '无法使用这个位置',
+          message: asError(error).message,
+          detail: '可以在选文件夹的窗口中新建一个空文件夹。',
           buttons: ['重新选择', '取消'],
           defaultId: 0,
           cancelId: 1,
@@ -807,8 +851,18 @@ function bindIpc(): void {
     }
   });
 
-  handle('playspell:project:create', (_event, input: CreateProjectInput, attachmentPaths: unknown = []) =>
-    createWithAttachments(input, attachmentPaths));
+  handle('playspell:project:create', async (_event, input: CreateProjectInput, attachmentPaths: unknown = []) => {
+    if (switchingModelService) throw new Error('正在切换模型服务，请稍后再试。');
+    creatingProjects++;
+    try {
+      return await createWithAttachments(input, attachmentPaths);
+    } catch (error) {
+      if (error instanceof GodotSetupRequired) return { godotSetup: error.issue };
+      throw error;
+    } finally {
+      creatingProjects--;
+    }
+  });
 
   handle('playspell:project:rename', (_event, projectId: string, name: unknown) => {
     const id = validateProjectId(projectId);
@@ -883,8 +937,10 @@ function bindIpc(): void {
       const storedProject = await projectStore.get(id);
       const project = await ensureProjectLocation(storedProject);
       if (!project) return null;
-      const error = await shell.openPath(project.root);
-      if (error) throw new Error(error);
+      if (!smokeCapture) {
+        const error = await shell.openPath(project.root);
+        if (error) throw new Error(error);
+      }
       return project;
     } finally {
       release();
@@ -1237,20 +1293,9 @@ async function importProjectAssetPaths(
   return assets;
 }
 
-const CREATION_ATTACHMENT_MIME_TYPES = new Map<string, string>([
-  ['.png', 'image/png'],
-  ['.jpg', 'image/jpeg'],
-  ['.jpeg', 'image/jpeg'],
-  ['.webp', 'image/webp'],
-  ['.wav', 'audio/wav'],
-  ['.mp3', 'audio/mpeg'],
-  ['.ogg', 'audio/ogg'],
-  ['.glb', 'model/gltf-binary'],
-  ['.pdf', 'application/pdf'],
-  ['.md', 'text/markdown'],
-  ['.txt', 'text/plain'],
-  ['.json', 'application/json'],
-  ['.csv', 'text/csv'],
+const CREATION_ATTACHMENT_EXTENSIONS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.wav', '.mp3', '.ogg',
+  '.glb', '.pdf', '.md', '.txt', '.json', '.csv',
 ]);
 
 async function createWithAttachments(input: CreateProjectInput, entries: unknown) {
@@ -1281,33 +1326,24 @@ async function createWithAttachments(input: CreateProjectInput, entries: unknown
   }
 }
 
-async function inspectCreationAttachments(value: unknown): Promise<{
-  paths: string[];
-  metadata: EngineAdvisorAttachment[];
-}> {
+async function validateCreationAttachments(value: unknown): Promise<string[]> {
   if (!Array.isArray(value) || value.length > 50) throw new Error('一次最多上传 50 个附件');
   const paths: string[] = [];
-  const metadata: EngineAdvisorAttachment[] = [];
   for (const candidate of value) {
     if (typeof candidate !== 'string' || !isAbsolute(candidate) || candidate.length > 4_000 || candidate.includes('\0')) {
       throw new Error('上传附件路径无效');
     }
     const extension = extname(candidate).toLowerCase();
-    const mimeType = CREATION_ATTACHMENT_MIME_TYPES.get(extension);
-    if (!mimeType) throw new Error(`不支持的附件格式：${extension || '无扩展名'}`);
+    if (!CREATION_ATTACHMENT_EXTENSIONS.has(extension)) {
+      throw new Error(`不支持的附件格式：${extension || '无扩展名'}`);
+    }
     const info = await lstat(candidate);
     if (info.isSymbolicLink() || !info.isFile() || info.size <= 0) {
       throw new Error(`上传附件必须是非空普通文件：${basename(candidate)}`);
     }
     paths.push(candidate);
-    metadata.push({
-      name: basename(candidate).slice(0, 180),
-      extension,
-      mimeType,
-      size: info.size,
-    });
   }
-  return { paths, metadata };
+  return paths;
 }
 
 async function importInitialProjectAttachments(
@@ -1350,7 +1386,7 @@ function listMediaProviderSettings(): MediaProviderSetting[] {
       keyHint: null,
       status: 'unconfigured',
       statusMessage: capability === 'image'
-        ? '未配置外部 API；将使用 Codex ImageGen。'
+        ? '未配置图像 API。只有使用内置服务时才能用 Codex ImageGen。'
         : '尚未配置生成服务。',
       lastTestedAt: null,
     };
@@ -1478,6 +1514,7 @@ function runtimeStatusForUi(status: RuntimeStatus): RuntimeStatus {
   };
   return {
     ...status,
+    modelService: modelServices.current,
     capabilities: {
       ...status.capabilities,
       externalImageGeneration: Boolean(mediaProviderStore && activeMediaProvider('image')),
@@ -1564,7 +1601,7 @@ async function executeHarness(
   project: ProjectRecord,
   prompt: string,
   model: string | null,
-  effort: string,
+  effort: string | null,
   imageGenerationSkill: { name: string; path: string } | null,
   imageGenerationRequirement: HostImageGenerationRequirement,
   audioGenerationRequirement: HostAudioGenerationRequirement,
@@ -1605,7 +1642,7 @@ async function executeHarness(
       },
       model,
       effort,
-      threadId: reusableImplementerThreadId(project.threadId, project.toolsetVersion),
+      threadId: modelServices.current ? null : reusableImplementerThreadId(project.threadId, project.toolsetVersion),
       dynamicTools: MEDIA_DYNAMIC_TOOLS,
       ...(imageGenerationSkill ? { imageGenerationSkill } : {}),
       imageGenerationRequirement,
@@ -2400,17 +2437,35 @@ async function captureSmoke(window: BrowserWindow, target: string): Promise<void
   const out = resolve(target);
   await mkdir(out, {recursive:true});
   const projects = await projectStore.list();
+  const originalWorkspace = (await projectStore.getSettings()).defaultWorkspace;
   await checkWorkspace(window, out, projects, broadcast, async (name, artwork) => {
     const project = (await projectStore.list()).find(p => p.name === name)!;
     if (typeof artwork === 'string') await importProjectAssetPaths(project, [artwork], '测试素材');
     else await saveGameIcon(project, artwork);
   });
-  const workspace = (await projectStore.getSettings()).defaultWorkspace;
+  const { defaultWorkspace: workspace, projectLocationMode, showGodotRecommendation } = await projectStore.getSettings();
   const manual = await realpath(join(workspace, '手动选址测试'));
   const runs = (await projectStore.list()).filter(item => !projects.some(p => p.id === item.id));
-  if (runs.length !== 2 || !runs.some(item => item.root === manual) ||
-      runs.some(item => item.status !== 'running' || dirname(item.root) !== dirname(manual))) {
+  const lightweight = runs.find(item => !item.engineFallbackReason);
+  const fallback = runs.find(item => item.engineFallbackReason);
+  if (runs.length !== 2 || runs.some(item => item.status !== 'running' || item.engine !== 'web')
+    || fallback?.root !== manual || fallback.enginePreference !== 'auto' || lightweight?.enginePreference !== 'auto'
+    || dirname(lightweight.root) !== await realpath(originalWorkspace) || projectLocationMode !== 'default'
+    || showGodotRecommendation) {
     throw new Error('首页自动建目录或手动选址测试失败');
+  }
+  const next = await window.webContents.executeJavaScript(`
+    window.playspell.createProject({idea:'新的 3D 探索游戏', enginePreference:'auto'})
+  `) as ProjectRecord;
+  if (!next.engineFallbackReason || next.engine !== 'web' || dirname(next.root) !== workspace || next.root === manual) {
+    throw new Error('关闭 Godot 提醒后未按默认位置创建网页作品');
+  }
+  await projectStore.saveSettings({ defaultWorkspace: originalWorkspace, showGodotRecommendation: true });
+  const recommendation = await window.webContents.executeJavaScript(`
+    window.playspell.createProject({idea:'另一个 3D 探索游戏', enginePreference:'auto'})
+  `) as CreateProjectResult;
+  if (!('godotSetup' in recommendation) || !recommendation.godotSetup.automatic) {
+    throw new Error('重新打开提醒后没有恢复 Godot 推荐');
   }
   const duplicate = await window.webContents.executeJavaScript(`
     window.playspell.createProject({idea:'星环航线'}, [new File([
@@ -2424,7 +2479,11 @@ async function captureSmoke(window: BrowserWindow, target: string): Promise<void
   }
   // Reopen the persisted index and event log after additions, independently of the live cache.
   const userData = app.getPath('userData');
-  const reloaded = new ProjectStore(join(userData,'projects.json'), workspace);
+  const reloaded = new ProjectStore(join(userData,'projects.json'), originalWorkspace);
+  const reloadedManual = await reloaded.get(fallback.id);
+  if (reloadedManual.enginePreference !== 'auto' || reloadedManual.engine !== 'web' || reloadedManual.root !== manual) {
+    throw new Error('手动选址或引擎选择未写入作品清单');
+  }
   const history = new EventLog(join(userData, 'events'));
   await eventLog.flush();
   for (const before of projects) {
@@ -2530,6 +2589,8 @@ function validateSettingsPatch(value: Partial<AppSettings>): Partial<AppSettings
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('无效的设置');
   const allowed = new Set([
     'defaultWorkspace',
+    'projectLocationMode',
+    'showGodotRecommendation',
     'defaultModel',
     'defaultEffort',
     'defaultApprovalMode',

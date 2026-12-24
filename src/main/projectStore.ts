@@ -2,6 +2,7 @@ import { legacyProjectDir, migrateProjectDirectory } from './storageMigration.js
 import { BRAND } from '../shared/brand.js';
 import { constants } from 'node:fs';
 import {
+  access,
   lstat,
   mkdir,
   open,
@@ -82,7 +83,7 @@ export interface ProjectStoreOptions {
 }
 
 export type ProjectPatch = Partial<
-  Omit<ProjectRecord, 'id' | 'root' | 'createdAt' | 'updatedAt' | 'engine'>
+  Omit<ProjectRecord, 'id' | 'root' | 'createdAt' | 'updatedAt' | 'engine' | 'enginePreference' | 'engineFallbackReason'>
 >;
 
 export interface FileTreeOptions {
@@ -158,12 +159,19 @@ export class ProjectStore {
     return this.#mutate(async (state) => {
       const normalized = validateCreateProjectInput(input);
       const usesSelectedDirectory = Boolean(normalized.projectDirectory);
-      const parent = normalized.projectDirectory
-        ? await canonicalDirectory(dirname(normalized.projectDirectory))
-        : await ensureDirectory(normalized.parentDirectory!);
-      const projectRoot = normalized.projectDirectory
-        ? await resolveEmptyProjectDirectory(normalized.projectDirectory)
-        : await createUniqueWorkspaceDirectory(parent, normalized.name);
+      const destination = normalized.projectDirectory ?? normalized.parentDirectory!;
+      let parent: string;
+      let projectRoot: string;
+      try {
+        parent = normalized.projectDirectory
+          ? await canonicalDirectory(dirname(normalized.projectDirectory))
+          : await ensureDirectory(normalized.parentDirectory!);
+        projectRoot = normalized.projectDirectory
+          ? await resolveEmptyProjectDirectory(normalized.projectDirectory)
+          : await chooseWorkspaceDirectory(parent, normalized.name, true);
+      } catch (error) {
+        throw projectDirectoryError(error, destination);
+      }
       const timestamp = new Date().toISOString();
       const project: ProjectRecord = {
         id: randomUUID(),
@@ -176,6 +184,8 @@ export class ProjectStore {
         status: 'draft',
         stage: 'brief',
         engine: normalized.engine,
+        ...(input.enginePreference ? { enginePreference: input.enginePreference } : {}),
+        ...(input.engineFallbackReason ? { engineFallbackReason: input.engineFallbackReason } : {}),
         targetFrameRate: DEFAULT_TARGET_FRAME_RATE,
         model: normalized.model,
         threadId: null,
@@ -191,7 +201,7 @@ export class ProjectStore {
         await this.#persist(state);
       } catch (error) {
         if (!usesSelectedDirectory) await removeNewWorkspace(parent, projectRoot);
-        throw error;
+        throw projectDirectoryError(error, projectRoot);
       }
       return structuredClone(project);
     });
@@ -281,7 +291,13 @@ export class ProjectStore {
   async saveSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
     return this.#mutate(async (state) => {
       const next = validateSettings({ ...state.settings, ...patch });
-      await mkdir(next.defaultWorkspace, { recursive: true, mode: 0o755 });
+      if (patch.defaultWorkspace !== undefined) {
+        try {
+          await assertWritableDirectory(await ensureDirectory(next.defaultWorkspace));
+        } catch (error) {
+          throw projectDirectoryError(error, next.defaultWorkspace);
+        }
+      }
       state.settings = next;
       await this.#persist(state);
       return structuredClone(next);
@@ -705,7 +721,9 @@ function parsePersistedStore(source: string): {
           || (isRecord(project.icon) && project.icon.path === legacyProjectDir + '/icon.png')
         ),
     ) || !isRecord(parsed.settings)
-      || parsed.settings.defaultApprovalMode === undefined,
+      || parsed.settings.defaultApprovalMode === undefined
+      || parsed.settings.projectLocationMode === undefined
+      || parsed.settings.showGodotRecommendation === undefined,
   };
 }
 
@@ -741,6 +759,10 @@ function validateProjectRecord(value: unknown): ProjectRecord {
     engine: value.engine === undefined
       ? DEFAULT_GAME_ENGINE
       : validatedGameEngine(value.engine, id),
+    ...(value.enginePreference === 'auto' || isGameEngine(value.enginePreference)
+      ? { enginePreference: value.enginePreference } : {}),
+    ...(isNonEmptyString(value.engineFallbackReason)
+      ? { engineFallbackReason: value.engineFallbackReason } : {}),
     targetFrameRate: value.targetFrameRate === undefined
       ? DEFAULT_TARGET_FRAME_RATE
       : validatedTargetFrameRate(value.targetFrameRate, id),
@@ -813,12 +835,20 @@ function validateSettings(value: unknown): AppSettings {
   }
   if (!isNonEmptyString(value.defaultEffort)) throw new Error('Default effort setting is invalid');
   const defaultApprovalMode = value.defaultApprovalMode === undefined ? 'auto' : value.defaultApprovalMode;
+  const projectLocationMode = value.projectLocationMode === undefined ? 'default' : value.projectLocationMode;
+  const showGodotRecommendation = value.showGodotRecommendation === undefined ? true : value.showGodotRecommendation;
+  if (typeof showGodotRecommendation !== 'boolean') throw new Error('Godot 推荐提醒设置无效');
+  if (projectLocationMode !== 'default' && projectLocationMode !== 'ask') {
+    throw new Error('请选择每次询问或使用默认位置。');
+  }
   if (defaultApprovalMode !== 'auto' && defaultApprovalMode !== 'ask') {
     throw new Error('默认权限模式只能是每次询问或始终自动允许');
   }
   if (value.theme !== 'dark' && value.theme !== 'light') throw new Error('Theme setting is invalid');
   return {
     defaultWorkspace: resolve(value.defaultWorkspace),
+    projectLocationMode,
+    showGodotRecommendation,
     defaultModel: value.defaultModel === null ? null : value.defaultModel.trim(),
     defaultEffort: value.defaultEffort.trim(),
     defaultApprovalMode,
@@ -829,6 +859,8 @@ function validateSettings(value: unknown): AppSettings {
 function defaultSettings(defaultWorkspace: string): AppSettings {
   return {
     defaultWorkspace,
+    projectLocationMode: 'default',
+    showGodotRecommendation: true,
     defaultModel: null,
     defaultEffort: 'medium',
     defaultApprovalMode: 'auto',
@@ -847,20 +879,47 @@ async function canonicalDirectory(directory: string): Promise<string> {
   }
   const lexical = resolve(directory);
   const lexicalInfo = await lstat(lexical);
-  if (lexicalInfo.isSymbolicLink()) throw new Error(`Project root cannot be a symbolic link: ${directory}`);
+  if (lexicalInfo.isSymbolicLink()) throw new Error(`请选择实际文件夹。「${directory}」指向其他位置。`);
   const canonical = await realpath(lexical);
   const info = await stat(canonical);
-  if (!info.isDirectory()) throw new Error(`Path is not a directory: ${directory}`);
+  if (!info.isDirectory()) throw new Error(`「${directory}」不是文件夹，请重新选择。`);
   return canonical;
 }
 
 export async function resolveEmptyProjectDirectory(directory: string): Promise<string> {
-  const canonical = await canonicalDirectory(directory);
-  const entries = (await readdir(canonical)).filter((name) => name !== '.DS_Store');
-  if (entries.length > 0) {
-    throw new Error('请选择一个空文件夹，避免覆盖其中已有的文件。');
+  try {
+    const canonical = await canonicalDirectory(directory);
+    const entries = (await readdir(canonical)).filter((name) => name !== '.DS_Store');
+    if (entries.length > 0) {
+      throw new Error('请选择一个空文件夹，避免覆盖其中已有的文件。');
+    }
+    await assertWritableDirectory(canonical);
+    return canonical;
+  } catch (error) {
+    throw projectDirectoryError(error, directory);
   }
-  return canonical;
+}
+
+export async function previewWorkspaceDirectory(parent: string, projectName: string): Promise<string> {
+  const canonical = await canonicalDirectory(parent).catch((error) => {
+    if (isNodeError(error, 'ENOENT')) return parent;
+    throw projectDirectoryError(error, parent);
+  });
+  return chooseWorkspaceDirectory(canonical, projectName, false);
+}
+
+async function assertWritableDirectory(directory: string): Promise<void> {
+  await access(directory, constants.W_OK | constants.X_OK);
+}
+
+function projectDirectoryError(error: unknown, directory: string): unknown {
+  if (['EACCES', 'EPERM', 'EROFS'].some(code => isNodeError(error, code))) {
+    return new Error(`无法写入文件夹「${directory}」。请检查文件夹权限或换个位置。`, { cause: error });
+  }
+  if (isNodeError(error, 'ENOENT') || isNodeError(error, 'ENOTDIR')) {
+    return new Error(`找不到文件夹「${directory}」。请重新选择保存位置。`, { cause: error });
+  }
+  return error;
 }
 
 export async function resolveExistingProjectDirectory(
@@ -894,11 +953,20 @@ export async function resolveExistingProjectDirectory(
   return canonical;
 }
 
-async function createUniqueWorkspaceDirectory(parent: string, projectName: string): Promise<string> {
+async function chooseWorkspaceDirectory(parent: string, projectName: string, create: boolean): Promise<string> {
   const segment = workspaceSlug(projectName);
   for (let suffix = 1; suffix <= 1_000; suffix += 1) {
     const candidate = join(parent, suffix === 1 ? segment : `${segment}-${suffix}`);
     assertPathContained(parent, candidate);
+    if (!create) {
+      try {
+        await lstat(candidate);
+      } catch (error) {
+        if (isNodeError(error, 'ENOENT')) return candidate;
+        throw projectDirectoryError(error, parent);
+      }
+      continue;
+    }
     try {
       await mkdir(candidate, { mode: 0o755 });
       return await realpath(candidate);
@@ -925,7 +993,7 @@ function workspaceSlug(name: string): string {
     .replace(/^-+|-+$/gu, '')
     .slice(0, 60)
     .replace(/[. ]+$/gu, '');
-  const candidate = normalized || `playspell-game-${randomUUID().slice(0, 8)}`;
+  const candidate = normalized || '新游戏';
   return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(candidate)
     ? `playspell-${candidate}`
     : candidate;

@@ -92,9 +92,15 @@ export function HumanProgressPanel({
       run === progress.events ? complete : run.some((e) => e.method === 'harness/run/delivery-verified'),
   );
   const card = [...events].reverse().find((e) => e.designCard)?.designCard;
+  const engineNotice = project.engineFallbackReason ?? (
+    project.engine === 'godot' && project.enginePreference === 'auto'
+      ? events.find(event => event.method === 'engine-advisor/selected')?.message
+      : undefined
+  );
   return (
     <section className="sp-progress sp-theme" aria-label={complete ? '版本记录' : '制作进度'}>
       <div className="sp-narrative">
+        {engineNotice ? <p className="sp-engine-notice" role="status">{engineNotice}</p> : null}
         {failed && (
           <div className="sp-failure" role="alert">
             <strong>{action}</strong>

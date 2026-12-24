@@ -2,6 +2,7 @@ import { BRAND } from '../../shared/brand.js';
 import {
   ArrowRight,
   FileText,
+  FolderOpen,
   ImagePlus,
   Menu,
   Moon,
@@ -24,13 +25,18 @@ import React, {
 
 import type {
   AppSettings,
+  GameEnginePreference,
+  GodotSetupIssue,
   ModelOption,
   PipelineStage,
   ProjectRecord,
   RuntimeStatus,
+  SelectedProjectDirectory,
 } from '../../shared/contracts';
+import { toMessage } from '../ui';
 import { DemoModeToggle } from './DemoModeToggle';
 import { ModelPicker } from './ModelPicker';
+import { Modal } from './Modal';
 import { ProjectIconImage } from './ProjectIcon';
 import { RotatingIdeaInput } from './RotatingIdeaInput';
 import {
@@ -206,7 +212,9 @@ export interface HomeLaunchInput {
   effort: string | null;
   fastDemo: boolean;
   attachments: readonly File[];
-  chooseDirectory?: boolean;
+  projectDirectory?: string;
+  enginePreference: GameEnginePreference;
+  useWebFallback?: boolean;
 }
 
 export interface HomeDashboardProps {
@@ -220,7 +228,8 @@ export interface HomeDashboardProps {
   focusSignal: number;
   covers?: Readonly<Record<string, string>>;
   scores?: Readonly<Record<string, number>>;
-  onLaunch: (input: HomeLaunchInput) => Promise<void>;
+  onLaunch: (input: HomeLaunchInput) => Promise<GodotSetupIssue | void>;
+  onSettingsSaved: (settings: AppSettings) => void;
   onOpenProject: (project: ProjectRecord) => void;
   onOpenLibrary?: () => void;
   onOpenRail: () => void;
@@ -240,13 +249,21 @@ export function HomeDashboard({
   covers,
   scores,
   onLaunch,
+  onSettingsSaved,
   onOpenProject,
   onOpenLibrary,
   onOpenRail,
   onOpenSettings,
   onToggleTheme,
 }: HomeDashboardProps) {
-  const [chooseDirectory, setChooseDirectory] = useState(false);
+  const [directory, setDirectory] = useState<SelectedProjectDirectory | null>(null);
+  const [defaultPath, setDefaultPath] = useState('');
+  const [locationMessage, setLocationMessage] = useState('');
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [enginePreference, setEnginePreference] = useState<GameEnginePreference>('auto');
+  const [godotSetup, setGodotSetup] = useState<GodotSetupIssue | null>(null);
+  const [reminderSaving, setReminderSaving] = useState(false);
+  const [reminderError, setReminderError] = useState('');
   const [idea, setIdea] = useState('');
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentNotice, setAttachmentNotice] = useState('');
@@ -268,7 +285,9 @@ export function HomeDashboard({
   );
   const runtimeReady = runtime.state === 'ready' && Boolean(runtime.account);
   const engineAndMediaReady = runtimeReady && imageGenerationAvailable;
-  const launchReady = engineAndMediaReady && idea.trim().length > 0 && !busy;
+  const launchReady = engineAndMediaReady && idea.trim().length > 0 && !busy && !locationBusy;
+  const askForDirectory = settings.projectLocationMode === 'ask';
+  const path = directory?.path ?? defaultPath;
   const recentProjects = useMemo(() => projects.slice(0, 3), [projects]);
 
   const dictation = useVoiceDictation({
@@ -296,6 +315,23 @@ export function HomeDashboard({
     ideaInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     ideaInputRef.current?.focus({ preventScroll: true });
   }, [focusSignal]);
+
+  useEffect(() => {
+    if (directory) return;
+    let active = true;
+    setDefaultPath('');
+    const timer = window.setTimeout(() => {
+      void window.playspell.previewProjectDirectory(idea).then((planned) => {
+        if (active) setDefaultPath(planned);
+      }).catch((error) => {
+        if (active) setLocationMessage(toMessage(error));
+      });
+    }, 120);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [directory, idea, settings.defaultWorkspace]);
 
   useEffect(() => {
     if (!activeModel) return;
@@ -344,17 +380,67 @@ export function HomeDashboard({
     };
   }, [recentProjects, scores]);
 
-  async function submit() {
-    if (!launchReady) return;
+  async function chooseProjectDirectory() {
+    setLocationBusy(true);
+    setLocationMessage('');
+    try {
+      const selected = await window.playspell.chooseProjectDirectory();
+      if (selected) setDirectory(selected);
+      return selected;
+    } catch (error) {
+      setLocationMessage(toMessage(error));
+      return null;
+    } finally {
+      setLocationBusy(false);
+    }
+  }
+
+  async function rememberDirectory() {
+    if (!directory) return;
+    setLocationBusy(true);
+    setLocationMessage('');
+    try {
+      onSettingsSaved(await window.playspell.saveSettings({
+        defaultWorkspace: directory.parent,
+        projectLocationMode: 'default',
+      }));
+      setLocationMessage(`已设为默认位置：${directory.parent}`);
+    } catch (error) {
+      setLocationMessage(toMessage(error));
+    } finally {
+      setLocationBusy(false);
+    }
+  }
+
+  async function saveGodotReminder(showGodotRecommendation: boolean) {
+    setReminderSaving(true);
+    setReminderError('');
+    try {
+      onSettingsSaved(await window.playspell.saveSettings({ showGodotRecommendation }));
+    } catch (error) {
+      setReminderError(toMessage(error));
+    } finally {
+      setReminderSaving(false);
+    }
+  }
+
+  async function submit(useWebFallback = false) {
+    if (!launchReady || (godotSetup && !useWebFallback)) return;
     if (dictation.listening) dictation.stop();
-    await onLaunch({
+    const selected = directory ?? (askForDirectory ? await chooseProjectDirectory() : null);
+    if (askForDirectory && !selected) return;
+    const issue = await onLaunch({
       idea: idea.trim(),
       model: activeModel?.model ?? null,
       effort: effort || null,
       fastDemo,
       attachments,
-      chooseDirectory,
+      projectDirectory: selected?.path,
+      enginePreference,
+      useWebFallback,
     });
+    setReminderError('');
+    setGodotSetup(issue ?? null);
   }
 
   function addAttachments(files: readonly File[], source: 'picker' | 'paste' = 'picker') {
@@ -567,6 +653,41 @@ export function HomeDashboard({
                 </p>
               ) : null}
 
+              <div className="home-project-options">
+                <div className="home-project-location">
+                  <button type="button" className="home-ref-button" disabled={busy || locationBusy}
+                    aria-label="保存到" onClick={() => void chooseProjectDirectory()}>
+                    <FolderOpen size={15} aria-hidden="true" /> 保存到
+                  </button>
+                  <span className="home-project-path" title={path}>
+                    {path || (locationMessage ? settings.defaultWorkspace : '正在查看默认位置…')}
+                  </span>
+                  {!directory && askForDirectory ? <small>开始时会请你选文件夹。</small> : null}
+                  {directory ? (
+                    <div className="home-location-actions">
+                      <button type="button" className="sp-button" disabled={busy || locationBusy}
+                        onClick={() => void rememberDirectory()}>以后都用这个位置</button>
+                      <button type="button" className="sp-button" disabled={busy || locationBusy}
+                        onClick={() => { setDirectory(null); setLocationMessage(''); }}>清除本次选择</button>
+                      <small>以后在上一级文件夹为每个游戏新建目录。</small>
+                    </div>
+                  ) : null}
+                  {locationMessage ? <small role="status">{locationMessage}</small> : null}
+                </div>
+                <label className="home-project-type">
+                  <span>类型</span>
+                  <select className="sp-input" value={enginePreference} disabled={busy}
+                    onChange={event => setEnginePreference(event.target.value as GameEnginePreference)}>
+                    <option value="auto">自动</option>
+                    <option value="web">网页游戏</option>
+                    <option value="godot">Godot</option>
+                  </select>
+                  <small>{enginePreference === 'web' ? '适合轻量 2D 游戏，无需另装软件。'
+                    : enginePreference === 'godot' ? '适合 3D 和复杂游戏，需要 Godot 4 和网页导出模板。'
+                    : '按玩法和本机环境选择。'}</small>
+                </label>
+              </div>
+
               <div className="home-prompt-controls">
                 <button
                   type="button"
@@ -594,19 +715,6 @@ export function HomeDashboard({
                   onEffortChange={setEffort}
                 />
 
-                <details className="sp-location" onBlur={event => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-                }} onKeyDown={event => {
-                  if (event.key === 'Escape') event.currentTarget.open = false;
-                }}>
-                  <summary>{chooseDirectory ? '手动选目录' : '高级'} ▾</summary>
-                  <label>
-                    <input type="checkbox" checked={chooseDirectory} disabled={busy}
-                      onChange={event => setChooseDirectory(event.target.checked)}/>
-                    开始时指定空文件夹
-                    <small>默认在保存位置自动新建独立文件夹</small>
-                  </label>
-                </details>
                 <span className="home-prompt-spacer" aria-hidden="true" />
 
                 <button
@@ -769,6 +877,45 @@ export function HomeDashboard({
           )}
         </section>
       </div>
+      {godotSetup ? (
+        <Modal eyebrow="" title={godotSetup.automatic ? '这款游戏更适合用 Godot' : 'Godot 还没准备好'}
+          className="sp-theme sp-godot-setup"
+          onClose={reminderSaving || busy ? undefined : () => setGodotSetup(null)}
+          footer={<>
+            {godotSetup.automatic ? (
+              <button type="button" className="sp-button" disabled={reminderSaving || busy}
+                onClick={() => setGodotSetup(null)}>取消</button>
+            ) : null}
+            <button type="button" className="sp-button" disabled={reminderSaving || busy}
+              onClick={() => void submit(true)}>
+              {godotSetup.automatic ? '先用网页版做' : '改用网页版先做'}
+            </button>
+            <button type="button" className="sp-button sp-button--primary" disabled={reminderSaving || busy}
+              onClick={() => {
+                setGodotSetup(null);
+                onOpenSettings('environment');
+              }}>{godotSetup.automatic ? '现在安装' : '打开环境设置'}</button>
+          </>}>
+          {godotSetup.automatic ? <p>这款游戏比较复杂，用 Godot 做效果更好。你的电脑还没准备好，现在安装吗？</p> : null}
+          {godotSetup.missing === 'editor' ? (
+            <p>还缺能用的 Godot 4。到环境设置里下载，装好后选择 Godot 程序。</p>
+          ) : (
+            <p>还缺{godotSetup.version ? ` ${godotSetup.version} 版` : '与 Godot 同版本的'}网页导出模板。</p>
+          )}
+          {!godotSetup.automatic || godotSetup.missing === 'web-templates' ? (
+            <p>打开 Godot，在「编辑器 → 管理导出模板」里安装网页导出模板。回到游诀点「重新检查」。</p>
+          ) : null}
+          {godotSetup.automatic ? <>
+            <p>也可以先做网页版。画面和玩法可能会简单一些，配好 Godot 后可以再做一次。</p>
+            <label className="sp-godot-reminder">
+              <input type="checkbox" checked={!settings.showGodotRecommendation} disabled={reminderSaving}
+                onChange={event => void saveGodotReminder(!event.target.checked)} />
+              以后不再提醒
+            </label>
+            {reminderError ? <p role="alert">{reminderError}</p> : null}
+          </> : null}
+        </Modal>
+      ) : null}
     </section>
   );
 }

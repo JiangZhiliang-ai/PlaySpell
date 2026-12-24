@@ -476,6 +476,82 @@
   line-height: var(--sp-leading-caption);
 }
 
+.home-dashboard.sp-home .home-project-options {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+
+.home-dashboard.sp-home .home-project-location,
+.home-dashboard.sp-home .home-project-type,
+.home-dashboard.sp-home .home-location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--sp-text-secondary);
+  font-size: var(--sp-text-ui);
+}
+
+.home-dashboard.sp-home .home-project-path {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.home-dashboard.sp-home .home-project-options small {
+  color: var(--sp-text-secondary);
+  font-size: var(--sp-text-caption);
+  overflow-wrap: anywhere;
+}
+
+.home-dashboard.sp-home .home-location-actions {
+  flex-basis: 100%;
+}
+
+.sp-godot-setup {
+  --godot-dialog-inset: clamp(14px, 4vw, 18px);
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+.sp-godot-setup .modal-header,
+.sp-godot-setup .modal-content,
+.sp-godot-setup .modal-footer {
+  padding-inline: var(--godot-dialog-inset);
+}
+
+.sp-godot-setup .modal-header h2 {
+  line-height: 1.25;
+}
+
+.sp-godot-setup .modal-content {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+}
+
+.sp-godot-setup .modal-content p {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sp-godot-setup .modal-footer {
+  flex-wrap: wrap;
+}
+
+.sp-godot-reminder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+}
+
+.sp-godot-reminder input {
+  accent-color: var(--sp-accent);
+}
+
 /* Bottom controls bar inside prompt cabin */
 .home-dashboard.sp-home .home-prompt-controls {
   display: flex;

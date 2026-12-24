@@ -10,6 +10,7 @@ import type {
   AssetPlanRecord,
   BootstrapPayload,
   CreateProjectInput,
+  CreateProjectResult,
   EnvironmentStatusSnapshot,
   FileReadResult,
   GameAssetRecord,
@@ -30,6 +31,7 @@ import type {
   RuntimeStatus,
   SaveMcpServerInput,
   SaveMediaProviderInput,
+  SelectedProjectDirectory,
   SkillSetting,
 } from '../shared/contracts.js';
 
@@ -41,12 +43,16 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 
 const api: PlaySpellApi = {
   bootstrap: () => ipcRenderer.invoke('playspell:bootstrap') as Promise<BootstrapPayload>,
+  saveModelService: input => ipcRenderer.invoke('playspell:model-service:save', input) as Promise<RuntimeStatus>,
+  testModelService: input => ipcRenderer.invoke('playspell:model-service:test', input) as Promise<void>,
   refreshRuntime: () => ipcRenderer.invoke('playspell:runtime:refresh') as Promise<RuntimeStatus>,
   startLogin: () => ipcRenderer.invoke('playspell:runtime:login') as Promise<LoginStartResult>,
   logout: () => ipcRenderer.invoke('playspell:runtime:logout') as Promise<RuntimeStatus>,
   chooseDirectory: () => ipcRenderer.invoke('playspell:dialog:directory') as Promise<string | null>,
   chooseProjectDirectory: () =>
-    ipcRenderer.invoke('playspell:dialog:project-directory') as Promise<string | null>,
+    ipcRenderer.invoke('playspell:dialog:project-directory') as Promise<SelectedProjectDirectory | null>,
+  previewProjectDirectory: (idea) =>
+    ipcRenderer.invoke('playspell:project:directory-preview', idea) as Promise<string>,
   createProject: async (input: CreateProjectInput, files: readonly unknown[] = []) => {
     if (!Array.isArray(files) || files.length > 50) throw new Error('一次最多上传 50 个附件');
     const attachments = [];
@@ -64,7 +70,7 @@ const api: PlaySpellApi = {
       }
       attachments.push({ type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) });
     }
-    return ipcRenderer.invoke('playspell:project:create', input, attachments) as Promise<ProjectRecord>;
+    return ipcRenderer.invoke('playspell:project:create', input, attachments) as Promise<CreateProjectResult>;
   },
   renameProject: (projectId: string, name: string) =>
     ipcRenderer.invoke('playspell:project:rename', projectId, name) as Promise<ProjectRecord>,

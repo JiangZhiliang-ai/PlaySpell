@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ProjectStore } from './projectStore';
+import { ProjectStore, previewWorkspaceDirectory, resolveEmptyProjectDirectory } from './projectStore';
 
 const roots: string[] = [];
 
@@ -56,10 +56,74 @@ describe('ProjectStore selected workspace directory', () => {
       idea: '制作一个小机器人对抗僵尸的游戏',
       projectDirectory: selectedDirectory,
       engine: 'web',
+      enginePreference: 'web',
     });
 
     expect(project.root).toBe(await realpath(selectedDirectory));
     await expect(readFile(join(selectedDirectory, 'package.json'), 'utf8')).resolves.toContain('"name"');
+    const reopened = new ProjectStore(store.storageFile, store.initialDefaultWorkspace);
+    await expect(reopened.get(project.id)).resolves.toMatchObject({ engine: 'web', enginePreference: 'web' });
+    const metadata = JSON.parse(await readFile(join(selectedDirectory, '.playspell/project.json'), 'utf8'));
+    expect(metadata).toMatchObject({ engine: 'web', enginePreference: 'web' });
+  });
+
+  it('previews the same unused path as creation without creating a directory', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'playspell-workspace-preview-'));
+    roots.push(root);
+    const store = new ProjectStore(join(root, 'projects.json'), join(root, 'games'));
+    await store.init();
+    await mkdir(join(store.initialDefaultWorkspace, '猫咪冒险'));
+    const preview = await previewWorkspaceDirectory(store.initialDefaultWorkspace, '猫咪冒险');
+    expect(preview).toBe(join(await realpath(store.initialDefaultWorkspace), '猫咪冒险-2'));
+    await expect(lstat(preview)).rejects.toMatchObject({ code: 'ENOENT' });
+    const project = await store.create({ name: '猫咪冒险', idea: '做一款猫咪冒险游戏', parentDirectory: store.initialDefaultWorkspace });
+    expect(project.root).toBe(preview);
+  });
+
+  it('persists the ask preference and a new default directory', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'playspell-workspace-settings-'));
+    roots.push(root);
+    const store = new ProjectStore(join(root, 'projects.json'), join(root, 'games'));
+    await expect(store.getSettings()).resolves.toMatchObject({
+      projectLocationMode: 'default', showGodotRecommendation: true,
+    });
+    const defaultWorkspace = join(root, '另一处');
+    await store.saveSettings({ defaultWorkspace, projectLocationMode: 'ask', showGodotRecommendation: false });
+    const reopened = new ProjectStore(store.storageFile, store.initialDefaultWorkspace);
+    await expect(reopened.getSettings()).resolves.toMatchObject({
+      defaultWorkspace, projectLocationMode: 'ask', showGodotRecommendation: false,
+    });
+    await expect(reopened.saveSettings({ showGodotRecommendation: true })).resolves.toMatchObject({
+      defaultWorkspace, projectLocationMode: 'ask', showGodotRecommendation: true,
+    });
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'rejects read-only directories with a message that makes it clear how to recover',
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), 'playspell-readonly-workspace-'));
+      roots.push(root);
+      const folder = join(root, '只读');
+      await mkdir(folder, { mode: 0o555 });
+      try {
+        await expect(resolveEmptyProjectDirectory(folder)).rejects.toThrow('无法写入文件夹');
+        const store = new ProjectStore(join(root, 'projects.json'), join(root, 'games'));
+        await expect(store.create({ name: '测试', idea: '做游戏', parentDirectory: folder }))
+          .rejects.toThrow('无法写入文件夹');
+        await expect(store.list()).resolves.toEqual([]);
+      } finally {
+        await chmod(folder, 0o755);
+      }
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')('rejects a symbolic link as an exact selection', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'playspell-link-workspace-'));
+    roots.push(root);
+    await mkdir(join(root, 'empty'));
+    const link = join(root, 'link');
+    await symlink(join(root, 'empty'), link);
+    await expect(resolveEmptyProjectDirectory(link)).rejects.toThrow('请选择实际文件夹');
   });
 
   it('refuses a non-empty selected folder and preserves the existing files', async () => {

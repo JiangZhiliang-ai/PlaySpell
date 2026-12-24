@@ -24,6 +24,8 @@ Choose **About This Mac** from the Apple menu. If you see an M-series chip such 
 
 On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer yet.
 
+The new save location, engine picker, and model service settings are available when [running from the current source](#run-from-source). The installer above is v0.1.0.
+
 ## Game gallery
 
 Here are eight games made with PlaySpell. Click any screenshot to zoom in or [look up the controls](docs/GALLERY.md).
@@ -57,6 +59,9 @@ Your games stay on your Mac. When you create or edit a game, PlaySpell shares yo
 | --- | --- |
 | Turn a sketch into a level | Drop the drawing on the home screen. Click **口述** and describe the rules aloud. |
 | Get a feel for the game | Check **快速出样** to start building without stopping to review the design. |
+| Choose where to save | Click **保存到** on the home screen to choose an empty folder. The library shows the saved path. |
+| Choose a game engine | Under **类型**, choose Auto, Web, or Godot. Auto starts lightweight games on the web and recommends Godot for more complex games. |
+| Use your own model service | Open **设置 → 模型服务**. The built-in option uses Codex. External providers are experimental and have only been tested with simulated services. |
 | Change the controls | Click **微调方案** on the design card and edit the controls before the build starts. |
 | Check on a build | Look on the left for the current step. Use the menu by the chat box to choose when PlaySpell should ask your permission. |
 | Troubleshoot a stuck character | Open **可玩性体检** to see which inputs PlaySpell tried and what changed on screen. |

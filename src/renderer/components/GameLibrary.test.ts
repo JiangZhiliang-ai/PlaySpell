@@ -99,6 +99,8 @@ const SAMPLE_PROJECTS: readonly ProjectRecord[] = [
 
 const SAMPLE_SETTINGS: AppSettings = {
   defaultWorkspace: '/tmp/PlaySpell Games',
+  projectLocationMode: 'default',
+  showGodotRecommendation: true,
   defaultModel: 'gpt-5.2-codex',
   defaultEffort: 'medium',
   defaultApprovalMode: 'auto',
@@ -257,6 +259,7 @@ describe('HomeDashboard & VoiceDictationButton', () => {
         focusSignal: 0,
         scores: { 'g-playable-1': 96 },
         onLaunch: async () => undefined,
+        onSettingsSaved: () => undefined,
         onOpenProject: () => undefined,
         onOpenLibrary: () => undefined,
         onOpenRail: () => undefined,

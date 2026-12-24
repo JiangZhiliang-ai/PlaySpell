@@ -1,10 +1,11 @@
+import { ModelServiceSettings } from './ModelServiceSettings';
 import { BrandMark } from './BrandMark';
 import { BRAND } from '../../shared/brand.js';
 import {
   Cable, ChevronDown, ExternalLink, FileText, FolderOpen, Image, KeyRound,
   LogIn, LogOut, Monitor, RefreshCw, Save, Settings2,
 } from 'lucide-react';
-import React, { useState, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { AppSettings, DefaultApprovalMode, LoginStartResult, RuntimeStatus } from '../../shared/contracts';
 import { toMessage } from '../ui';
@@ -29,6 +30,7 @@ interface SettingsModalProps {
 
 const GENERAL = [
   { id: 'account', label: '账户与运行环境', icon: KeyRound },
+  { id: 'models', label: '模型服务', icon: Monitor },
   { id: 'defaults', label: '创作与权限偏好', icon: Settings2 },
   { id: 'media', label: '图像与声音服务', icon: Image },
 ] as const;
@@ -44,7 +46,9 @@ const DEFAULT_MODES = [
 ] as const;
 
 type Page = (typeof GENERAL)[number]['id'] | (typeof ADVANCED)[number]['id'];
-type Preferences = Pick<AppSettings, 'defaultWorkspace' | 'defaultModel' | 'defaultEffort' | 'theme'>;
+type Preferences = Pick<AppSettings,
+  'defaultWorkspace' | 'projectLocationMode' | 'showGodotRecommendation' | 'defaultModel' | 'defaultEffort' | 'theme'
+>;
 
 function resolvePage(section: SettingsSection): Page {
   switch (section) {
@@ -66,7 +70,14 @@ export function SettingsModal({
   const [login, setLogin] = useState<LoginStartResult | null>(null);
   const [promptDirty, setPromptDirty] = useState(false);
   const [promptBusy, setPromptBusy] = useState(false);
+  const environmentRef = useRef<HTMLDivElement>(null);
   const extensions = useExtensionSettings(setMessage);
+
+  useEffect(() => {
+    if (initialSection !== 'environment') return;
+    const frame = requestAnimationFrame(() => environmentRef.current?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [initialSection]);
 
   const preferences = { ...value, ...draft };
   const selectedModel = runtime.models.find(item => item.model === preferences.defaultModel);
@@ -112,7 +123,7 @@ export function SettingsModal({
   }
 
   const navButton = (item: (typeof GENERAL)[number] | (typeof ADVANCED)[number]) => (
-    <button type="button" key={item.id} aria-current={page === item.id ? 'page' : undefined}
+    <button type="button" key={item.id} data-section={item.id} aria-current={page === item.id ? 'page' : undefined}
       disabled={busy || promptBusy} onClick={() => changePage(item.id)}>
       <item.icon size={16} aria-hidden="true" /> {item.label}
     </button>
@@ -166,11 +177,15 @@ export function SettingsModal({
                   setMessage('已退出账户。');
                 })}
               />
-              <EnvironmentSettings onMessage={setMessage} />
+              <div ref={environmentRef}><EnvironmentSettings onMessage={setMessage} /></div>
             </>
           )}
 
-          {page === 'media' && <MediaApiSettings controller={extensions} />}
+          {page === 'models' && (
+            <ModelServiceSettings runtime={runtime} busy={busy} run={run} onRuntime={onRuntime} onMessage={setMessage} />
+          )}
+
+          {page === 'media' && <MediaApiSettings controller={extensions} externalModel={Boolean(runtime.modelService)} />}
 
           {page === 'defaults' && (
             <section>
@@ -199,6 +214,15 @@ export function SettingsModal({
 
               <fieldset disabled={busy} className="sp-settings__group">
                 <legend>游戏默认保存位置</legend>
+                <div className="sp-settings__choices">
+                  {(['default', 'ask'] as const).map(mode => (
+                    <label key={mode}>
+                      <input name="sp-location-mode" value={mode} type="radio" checked={preferences.projectLocationMode === mode}
+                        onChange={() => setDraft(current => ({ ...current, projectLocationMode: mode }))} />
+                      <span>{mode === 'ask' ? '每次创建时询问' : '使用默认位置'}</span>
+                    </label>
+                  ))}
+                </div>
                 <div className="sp-settings__path">
                   <input className="sp-input" aria-label="游戏默认保存位置" value={preferences.defaultWorkspace}
                     onChange={event => setDraft(current => ({ ...current, defaultWorkspace: event.target.value }))} />
@@ -208,6 +232,17 @@ export function SettingsModal({
                   })}>
                     <FolderOpen size={14} aria-hidden="true" /> 选择目录
                   </button>
+                </div>
+              </fieldset>
+
+              <fieldset disabled={busy} className="sp-settings__group">
+                <legend>游戏类型</legend>
+                <div className="sp-settings__choices">
+                  <label>
+                    <input name="sp-godot-recommendation" type="checkbox" checked={preferences.showGodotRecommendation}
+                      onChange={event => setDraft(current => ({ ...current, showGodotRecommendation: event.target.checked }))} />
+                    <span>自动选中 Godot 但没装好时提醒我</span>
+                  </label>
                 </div>
               </fieldset>
 
@@ -224,7 +259,7 @@ export function SettingsModal({
                 </div>
               </fieldset>
 
-              <fieldset disabled={busy} className="sp-settings__group">
+              {!runtime.modelService && <fieldset disabled={busy} className="sp-settings__group">
                 <legend>默认模型与推理强度</legend>
                 <div className="sp-settings__path">
                   <select className="sp-input" aria-label="默认模型" value={preferences.defaultModel ?? ''}
@@ -245,7 +280,7 @@ export function SettingsModal({
                     ))}
                   </select>
                 </div>
-              </fieldset>
+              </fieldset>}
             </section>
           )}
 
@@ -284,7 +319,8 @@ function AccountSettings({
     <section>
       <SettingsHeading
         title="账户与运行环境"
-        description={`登录 ChatGPT 后即可在 ${BRAND.about.title} 中创作。`}
+        description={runtime.modelService ? '已选择外部模型。要用 ChatGPT，请在「模型服务」切回内置服务。'
+          : `登录 ChatGPT 后即可在 ${BRAND.about.title} 中创作，也可以选择「模型服务」使用自己的 API Key。`}
         action={
           <button className="secondary-button compact" type="button" disabled={busy} onClick={onRefresh}>
             <RefreshCw size={13} className={busy ? 'spin' : ''} /> 刷新
@@ -292,7 +328,7 @@ function AccountSettings({
         }
       />
 
-      <div className="account-card">
+      {runtime.modelService ? <p className="sp-settings__notice">当前模型 · {runtime.modelService.model}（实验性）</p> : <div className="account-card">
         <BrandMark size={44} label={BRAND.about.title} />
         <div className="account-copy">
           <span>ChatGPT 账户</span>
@@ -308,7 +344,7 @@ function AccountSettings({
             <LogIn size={13} /> 登录
           </button>
         )}
-      </div>
+      </div>}
 
       {runtime.state !== 'ready' && (
         <p className="sp-settings__notice" role="status">
@@ -316,7 +352,7 @@ function AccountSettings({
         </p>
       )}
       {runtime.error && <details><summary>查看引擎错误详情</summary><p>{runtime.error}</p></details>}
-      {login ? (
+      {login && !runtime.modelService ? (
         <div className="login-instructions">
           <Monitor size={17} />
           <div>

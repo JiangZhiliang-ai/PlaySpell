@@ -292,7 +292,7 @@ export function Composer({
                 ))}
               </select>
             </label>
-            <label>
+            {activeModel?.efforts.length !== 0 && <label>
               <select
                 aria-label="推理强度"
                 value={effort}
@@ -305,7 +305,7 @@ export function Composer({
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
             {actionMode === 'stop' ? (
               <button
                 className="sp-button composer-action is-stop"

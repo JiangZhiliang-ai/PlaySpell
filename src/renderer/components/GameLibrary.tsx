@@ -554,8 +554,15 @@ export function GameLibrary({
                           ? '正在运行'
                           : formatLibraryRelativeTime(project.updatedAt)}
                       </span>
-                      <span>{project.engine === 'godot' ? '3D 游戏' : '网页游戏'}</span>
+                      <span>{project.engine === 'godot' ? 'Godot' : '网页游戏'}</span>
                     </div>
+                    {onReveal ? (
+                      <button type="button" className="library-folder" title={project.root}
+                        aria-label={`在访达中显示 ${project.name}：${project.root}`}
+                        onClick={() => onReveal(project)}>
+                        <FolderOpen size={14} aria-hidden="true" /><span>{project.root}</span>
+                      </button>
+                    ) : <span className="library-folder" title={project.root}>{project.root}</span>}
 
                     <div className="library-card-actions">
                       {category === 'playable' ? (

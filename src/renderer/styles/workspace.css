@@ -16,13 +16,13 @@
   background:var(--sp-surface); border-bottom:1px solid var(--sp-border-subtle);
   -webkit-app-region:drag;
 }
-.sp-studio-bar button,.sp-location summary {
+.sp-studio-bar button {
   display:inline-flex; min-height:36px; align-items:center; gap:6px; cursor:pointer;
   -webkit-app-region:no-drag; padding:6px 10px; background:transparent;
   border-radius:var(--sp-radius-control); color:var(--sp-text-secondary);
   font:500 var(--sp-text-ui)/1.4 var(--sp-font-sans);
 }
-.sp-studio-bar button:hover,.sp-location summary:hover { background:var(--sp-surface-hover) }
+.sp-studio-bar button:hover { background:var(--sp-surface-hover) }
 .sp-studio-bar svg { width:17px; height:17px; flex-shrink:0 }
 .sp-studio-bar .sp-title { min-width:0; color:var(--sp-text-primary); font:650 var(--sp-text-h2)/1.4 var(--sp-font-display) }
 .sp-title strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -31,16 +31,11 @@
 .sp-studio-bar [data-status=running] { background:var(--sp-accent-soft) }
 .sp-studio-bar [data-status=failed] { background:var(--sp-danger-soft) }
 .sp-studio-bar .sp-badge { flex-shrink:0 }
-.sp-location { position:relative }
-.sp-location summary::-webkit-details-marker { display:none }
-.sp-location label {
-  display:grid; grid-template-columns:auto 1fr; position:absolute; right:0; top:100%; z-index:12;
-  width:250px; gap:6px; padding:14px; font-size:var(--sp-text-ui); cursor:pointer;
-  border:1px solid var(--sp-border-subtle); border-radius:var(--sp-radius-card);
-  background:var(--sp-surface-raised); box-shadow:var(--sp-shadow-md);
+.sp-engine-notice {
+  padding:8px 10px; border-radius:var(--sp-radius-control);
+  background:var(--sp-accent-soft); color:var(--sp-text-primary);
+  font-size:var(--sp-text-caption);
 }
-.sp-location input { accent-color:var(--sp-accent) }
-.sp-location small { grid-column:1/-1; color:var(--sp-text-secondary); font-size:var(--sp-text-caption) }
 .sp-shell .sp-composer { flex-shrink:0; padding:10px; max-height:75%; overflow:auto }
 .sp-shell .sp-composer:not(:has(.sp-approval-card)) { overflow:visible }
 .sp-shell .sp-composer textarea { border:0; background:none; resize:vertical; outline:none }

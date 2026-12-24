@@ -520,6 +520,31 @@
   font-weight: 500;
 }
 
+.game-library.sp-library .library-folder {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--sp-radius-control);
+  background: transparent;
+  color: var(--sp-text-secondary);
+  font: inherit;
+  font-size: var(--sp-text-caption);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.game-library.sp-library button.library-folder:hover {
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-hover);
+}
+
+.game-library.sp-library .library-folder svg {
+  flex: none;
+}
+
 .game-library.sp-library .library-card-actions {
   display: flex;
   align-items: center;

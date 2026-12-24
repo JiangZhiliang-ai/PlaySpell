@@ -24,6 +24,21 @@ const review = [...make, event('harness/preview/ready'), event('harness/reviewer
 const inspect = (events: AgentEvent[]) => translateProgress({ status: 'running', events });
 
 describe('制作进度', () => {
+  it('只在 Godot 回退网页时改写引擎选择文案，后续规划照常显示', () => {
+    const fallback = {
+      status: 'running',
+      engine: 'web',
+      engineFallbackReason: 'Godot 还没准备好，这款游戏会用网页版制作',
+    } as const;
+    const chosen = event('engine-advisor/selected', 'assistant');
+    expect(translateProgress({ ...fallback, events: [chosen] }).action).toBe('已改用网页版制作');
+    expect(translateProgress({ ...fallback, events: [chosen, ...run] }).action).toBe(
+      '正在构思核心玩法规则、操作手感和过关目标…',
+    );
+    expect(translateAction(chosen, 1, { engine: 'web' })).toBe('已为你选定最适合这款玩法的轻快网页游戏引擎');
+    expect(translateAction(chosen, 1, { engine: 'godot' })).toBe('已为你选定适合立体场景的游戏引擎');
+  });
+
   it('不把打包或单次试玩异常当成返修', () => {
     expect(inspect(run).phase).toBe('plan');
     expect(inspect([...make, { ...event('harness/preflight/build'), stage: 'verify' }]).phase).toBe('make');

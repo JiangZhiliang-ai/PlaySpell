@@ -93,7 +93,7 @@ function railRuntimeSummary(runtime: RuntimeStatus): { title: string; subtitle: 
   if (runtime.state === 'ready' && runtime.account) {
     return {
       title: '创作引擎已就绪',
-      subtitle: runtime.account.email ?? '账号已连接',
+      subtitle: runtime.modelService?.model ?? runtime.account.email ?? '账号已连接',
       ready: true,
     };
   }

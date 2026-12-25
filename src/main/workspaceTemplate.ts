@@ -1,4 +1,3 @@
-import { legacySlug, upgradeHostReferences } from './storageMigration.js';
 import { BRAND_MARK_SVG } from '../shared/brandMark.js';
 import { BRAND } from '../shared/brand.js';
 import { constants } from 'node:fs';
@@ -88,22 +87,21 @@ export async function synchronizeWorkspaceHostPolicy(
   }
 
   const root = await canonicalWorkspaceRoot(workspaceRoot);
-  const [metadataFile, agentsFile] = await Promise.all([
+  const [metadataFile, agentsFile, skillFile] = await Promise.all([
     readSafeWorkspaceFile(root, HOST_POLICY_FILES.metadata),
     readSafeWorkspaceFile(root, HOST_POLICY_FILES.agents),
+    readSafeWorkspaceFile(root, HOST_POLICY_FILES.skill),
   ]);
   const metadata = parseHostProjectMetadata(metadataFile.content, project.id);
-  const skillFile = await readBuilderSkill(root);
-  if (typeof metadata.starter === 'string') metadata.starter = upgradeHostReferences(metadata.starter);
   metadata.targetFrameRate = project.targetFrameRate;
 
   const agentsContent = placeManagedRuntimePolicy(
-    upgradeHostReferences(agentsFile.content),
+    agentsFile.content,
     project.targetFrameRate,
     false,
   );
   const skillContent = placeManagedRuntimePolicy(
-    upgradeHostReferences(skillFile.content),
+    skillFile.content,
     project.targetFrameRate,
     true,
   );
@@ -1225,25 +1223,6 @@ async function canonicalWorkspaceRoot(workspaceRoot: string): Promise<string> {
   }
   if (!lexicalInfo.isDirectory()) throw new Error('Workspace root must be a directory');
   return realpath(lexical);
-}
-
-async function readBuilderSkill(root: string): Promise<SafeWorkspaceFile> {
-  const destination = HOST_POLICY_FILES.skill;
-  try {
-    return await readSafeWorkspaceFile(root, destination);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    const previous = await readSafeWorkspaceFile(root, destination.replace('playspell', legacySlug))
-      .catch((reason) => {
-        if ((reason as NodeJS.ErrnoException).code === 'ENOENT') throw error;
-        throw reason;
-      });
-    // The legacy read checked the shared parents. Only create a new sibling.
-    const target = resolveTemplatePath(root, destination);
-    await mkdir(dirname(target), { mode: 0o700 });
-    await writeFile(target, upgradeHostReferences(previous.content), { flag: 'wx', mode: 0o600 });
-    return readSafeWorkspaceFile(root, destination);
-  }
 }
 
 async function readSafeWorkspaceFile(

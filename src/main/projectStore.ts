@@ -1,4 +1,3 @@
-import { legacyProjectDir, migrateProjectDirectory } from './storageMigration.js';
 import { BRAND } from '../shared/brand.js';
 import { constants } from 'node:fs';
 import {
@@ -328,10 +327,6 @@ export class ProjectStore {
     try {
       const source = await readFile(this.storageFile, 'utf8');
       const loaded = parsePersistedStore(source);
-      for (const project of loaded.store.projects) {
-        // An offline or damaged workspace must not prevent opening other games.
-        await migrateProjectDirectory(project.root, project.id).catch(() => undefined);
-      }
       if (loaded.needsMigration) {
         await atomicWriteJson(this.storageFile, loaded.store);
       }
@@ -718,7 +713,6 @@ function parsePersistedStore(source: string): {
           || project.engine === undefined
           || project.pinned === undefined
           || project.icon === undefined
-          || (isRecord(project.icon) && project.icon.path === legacyProjectDir + '/icon.png')
         ),
     ) || !isRecord(parsed.settings)
       || parsed.settings.defaultApprovalMode === undefined
@@ -773,7 +767,9 @@ function validateProjectRecord(value: unknown): ProjectRecord {
       : validatedToolsetVersion(value.toolsetVersion, id),
     activeTurnId: nullableString(value.activeTurnId, `Project ${id} active turn id`),
     lastError: nullableString(value.lastError, `Project ${id} last error`),
+    // An obsolete thumbnail location must not prevent the project list from loading.
     icon: value.icon === undefined || value.icon === null
+      || (isRecord(value.icon) && isNonEmptyString(value.icon.path) && value.icon.path !== '.playspell/icon.png')
       ? null
       : validatedProjectIcon(value.icon, id),
   };
@@ -793,7 +789,6 @@ function validatedProjectIcon(value: unknown, projectId: string): ProjectIcon {
   } catch {
     throw new Error(`Project ${projectId} has an invalid icon path`);
   }
-  if (path === legacyProjectDir + '/icon.png') path = '.playspell/icon.png';
   if (path !== '.playspell/icon.png') {
     throw new Error(`Project ${projectId} has an unexpected icon path`);
   }
@@ -927,7 +922,6 @@ export async function resolveExistingProjectDirectory(
   projectId: string,
 ): Promise<string> {
   const canonical = await canonicalDirectory(directory);
-  await migrateProjectDirectory(canonical, validatedId(projectId));
   const metadataPath = join(canonical, '.playspell', 'project.json');
   let metadataInfo;
   try {

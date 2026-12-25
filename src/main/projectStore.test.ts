@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { ProjectStore, previewWorkspaceDirectory, resolveEmptyProjectDirectory } from './projectStore';
+import { ProjectStore, previewWorkspaceDirectory, resolveEmptyProjectDirectory, resolveExistingProjectDirectory } from './projectStore';
 
 const roots: string[] = [];
 
@@ -44,6 +44,32 @@ describe('ProjectStore renaming', () => {
 });
 
 describe('ProjectStore selected workspace directory', () => {
+  it('leaves unrecognized workspace metadata and the catalog untouched on open', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'playspell-existing-workspace-'));
+    roots.push(root);
+    const workspace = join(root, 'games');
+    const index = join(root, 'projects.json');
+    const store = new ProjectStore(index, workspace);
+    const archived = await store.create({ name: 'Archived game', idea: 'Find the exit', parentDirectory: workspace });
+    const current = await store.create({ name: 'Current game', idea: 'Find the lantern', parentDirectory: workspace });
+    const archivedMetadata = join(archived.root, '.archived');
+    await rename(join(archived.root, '.playspell'), archivedMetadata);
+    const before = await readFile(join(archivedMetadata, 'project.json'), 'utf8');
+    const catalog = JSON.parse(await readFile(index, 'utf8'));
+    const entry = catalog.projects.find((project: { id: string }) => project.id === archived.id);
+    entry.icon = { path: '.archived/icon.png', source: 'ai', updatedAt: archived.createdAt };
+    const catalogBefore = JSON.stringify(catalog);
+    await writeFile(index, catalogBefore);
+
+    const reopened = new ProjectStore(index, workspace);
+    expect(await reopened.get(archived.id)).toMatchObject({ root: archived.root, icon: null });
+    await expect(resolveExistingProjectDirectory(archived.root, archived.id)).rejects.toThrow('缺少 .playspell/project.json');
+    await expect(resolveExistingProjectDirectory(current.root, current.id)).resolves.toBe(current.root);
+    await expect(lstat(join(archived.root, '.playspell'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(readFile(join(archivedMetadata, 'project.json'), 'utf8')).resolves.toBe(before);
+    await expect(readFile(index, 'utf8')).resolves.toBe(catalogBefore);
+  });
+
   it('initializes the exact empty folder selected by the user without nesting another directory', async () => {
     const root = await mkdtemp(join(tmpdir(), 'playspell-selected-workspace-'));
     roots.push(root);

@@ -1,9 +1,8 @@
 import {checkWorkspace, smokePreview} from './uiSmoke.js';
 import { BRAND } from '../shared/brand.js';
-import { prepareUserData } from './storageMigration.js';
 import { deliveryPreflight } from './deliveryPreflight.js';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -142,7 +141,10 @@ if (evaluation) {
 } else {
   const userData = smokeCapture
     ? mkdtempSync(join(tmpdir(), 'sp-ui-'))
-    : prepareUserData(app.getPath('appData'));
+    : join(app.getPath('appData'), BRAND.dataDirectoryDisplayName);
+  const current = lstatSync(userData, { throwIfNoEntry: false });
+  if (current && !current.isDirectory()) throw new Error('应用数据目录无效');
+  if (!current) mkdirSync(userData, { recursive: true, mode: 0o700 });
   app.setPath('userData', userData);
   app.setPath('sessionData', userData);
 }

@@ -1,4 +1,3 @@
-import { legacyProjectDir } from './storageMigration.js';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
@@ -19,7 +18,6 @@ const EXCLUDED_INPUT_DIRECTORIES = new Set([
   '.cache',
   '.git',
   '.playspell',
-  legacyProjectDir,
   '.codex',
   '.idea',
   '.vscode',

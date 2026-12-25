@@ -1,4 +1,3 @@
-import { legacySlug } from './storageMigration.js';
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, chmod, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -644,16 +643,11 @@ function openApiKey(
   } catch {
     throw new Error('Stored API key ciphertext could not be decrypted');
   }
-  const prefixes = allowLegacy
-    ? [BOUND_API_KEY_PREFIX, BOUND_API_KEY_PREFIX.replace('playspell', legacySlug)]
-    : [BOUND_API_KEY_PREFIX];
-  for (const prefix of prefixes) {
-    if (typeof plaintext === 'string' && plaintext.startsWith(prefix)) {
-      return {
-        apiKey: parseBoundApiKeyPayload(plaintext.slice(prefix.length), expectedBinding),
-        legacy: prefix !== BOUND_API_KEY_PREFIX,
-      };
-    }
+  if (typeof plaintext === 'string' && plaintext.startsWith(BOUND_API_KEY_PREFIX)) {
+    return {
+      apiKey: parseBoundApiKeyPayload(plaintext.slice(BOUND_API_KEY_PREFIX.length), expectedBinding),
+      legacy: false,
+    };
   }
   if (!allowLegacy) throw new Error('Stored API key is not bound to its provider configuration');
   try {

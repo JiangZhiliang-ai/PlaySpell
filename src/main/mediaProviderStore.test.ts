@@ -431,7 +431,7 @@ describe('media provider store', () => {
   });
 });
 
-it('rebinds the legacy provider envelope after verifying the original endpoint', async () => {
+it('leaves an unrecognized provider envelope untouched', async () => {
   const root = await mkdtemp(join(tmpdir(), 'playspell-provider-identity-'));
   roots.push(root);
   const path = join(root, 'media.json');
@@ -441,11 +441,9 @@ it('rebinds the legacy provider envelope after verifying the original endpoint',
   await store.upsert({ presetId: 'openai-image', apiKey: 'test-key', setActive: true });
   const data = JSON.parse(await readFile(path, 'utf8'));
   const payload = codec.open(data.providers[0].sealedApiKey);
-  data.providers[0].sealedApiKey = codec.seal(payload.replace('playspell-', 'noo' + 'bi-'));
-  await writeFile(path, JSON.stringify(data));
-  const reopened = new MediaProviderStore(path, codec);
-  await reopened.init();
-  expect(await reopened.withActiveProvider('image', async provider => provider.apiKey)).toBe('test-key');
-  const saved = JSON.parse(await readFile(path, 'utf8'));
-  expect(codec.open(saved.providers[0].sealedApiKey)).toBe(payload);
+  data.providers[0].sealedApiKey = codec.seal(payload.replace('playspell-', 'alternate-'));
+  const original = JSON.stringify(data);
+  await writeFile(path, original);
+  await expect(new MediaProviderStore(path, codec).init()).rejects.toThrow('could not be decrypted');
+  await expect(readFile(path, 'utf8')).resolves.toBe(original);
 });

@@ -1,0 +1,128 @@
+/* Daylight is the default palette. */
+:root {
+  --sp-bg-canvas: #F7F8FA;
+  --sp-bg-rail: #F0F2F6;
+  --sp-surface: #FFFFFF;
+  --sp-surface-raised: #FFFFFF;
+  --sp-surface-sunken: #EEF1F6;
+  --sp-surface-hover: #E8ECF3;
+  --sp-border-subtle: #E2E6EE;
+  --sp-border-strong: #C8D0DF;
+  --sp-text-primary: #111827;
+  --sp-text-secondary: #4B5563;
+  --sp-text-tertiary: #8490A3;
+  --sp-accent: #FF5733;
+  --sp-accent-hover: #E84622;
+  --sp-accent-soft: #FFF1ED;
+  --sp-accent-ink: #FFFFFF;
+  --sp-primary-button-ink: var(--sp-text-primary);
+  --sp-indigo: #4F46E5;
+  --sp-indigo-soft: #EEF2FF;
+  --sp-playable: #059669;
+  --sp-playable-soft: #ECFDF5;
+  --sp-warning: #D97706;
+  --sp-warning-soft: #FFFBEB;
+  --sp-danger: #DC2626;
+  --sp-danger-soft: #FEF2F2;
+
+  --sp-radius-badge: 6px;
+  --sp-radius-control: 10px;
+  --sp-radius-card: 16px;
+  --sp-radius-dialog: 22px;
+
+  --sp-space-1: 4px;
+  --sp-space-2: 8px;
+  --sp-space-3: 12px;
+  --sp-space-4: 16px;
+  --sp-space-5: 20px;
+  --sp-space-6: 24px;
+  --sp-space-8: 32px;
+  --sp-space-10: 40px;
+  --sp-space-12: 48px;
+
+  --sp-shadow-sm: 0 1px 3px rgb(17 24 39 / 0.08);
+  --sp-shadow-md: 0 4px 16px rgb(17 24 39 / 0.10);
+  --sp-shadow-lg: 0 12px 32px rgb(17 24 39 / 0.14);
+  --sp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --sp-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+  --sp-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+  --sp-font-mono: 'JetBrains Mono', 'SF Mono', 'Menlo', 'Noto Sans Mono CJK SC', monospace;
+
+  --sp-text-hero: 36px;
+  --sp-leading-hero: 44px;
+  --sp-weight-hero: 700;
+  --sp-tracking-hero: -0.025em;
+
+  --sp-text-h1: 24px;
+  --sp-leading-h1: 32px;
+  --sp-weight-h1: 700;
+  --sp-tracking-h1: -0.02em;
+
+  --sp-text-h2: 18px;
+  --sp-leading-h2: 26px;
+  --sp-weight-h2: 650;
+  --sp-tracking-h2: -0.015em;
+
+  --sp-text-h3: 15px;
+  --sp-leading-h3: 22px;
+  --sp-weight-h3: 600;
+  --sp-tracking-h3: -0.01em;
+
+  --sp-text-body-lg: 16px;
+  --sp-leading-body-lg: 26px;
+  --sp-weight-body-lg: 400;
+  --sp-tracking-body-lg: 0;
+
+  --sp-text-body: 14px;
+  --sp-leading-body: 22px;
+  --sp-weight-body: 400;
+  --sp-tracking-body: 0;
+
+  --sp-text-ui: 13px;
+  --sp-leading-ui: 18px;
+  --sp-weight-ui: 500;
+  --sp-tracking-ui: 0;
+
+  --sp-text-caption: 12px;
+  --sp-leading-caption: 16px;
+  --sp-weight-caption: 500;
+  --sp-tracking-caption: 0.01em;
+
+  --sp-text-micro: 11px;
+  --sp-leading-micro: 16px;
+  --sp-weight-micro: 600;
+  --sp-tracking-micro: 0.02em;
+}
+
+/* Midnight follows the theme attribute set by App. */
+:root[data-theme="dark"] {
+  --sp-bg-canvas: #0D0F14;
+  --sp-bg-rail: #12151C;
+  --sp-surface: #171B24;
+  --sp-surface-raised: #1E2330;
+  --sp-surface-sunken: #090B0F;
+  --sp-surface-hover: #252B3B;
+  --sp-border-subtle: #242A38;
+  --sp-border-strong: #363F54;
+  --sp-text-primary: #F3F5F9;
+  --sp-text-secondary: #9CA3AF;
+  --sp-text-tertiary: #647084;
+  --sp-accent: #FF6B4A;
+  --sp-accent-hover: #FF8266;
+  --sp-accent-soft: #2C1A19;
+  --sp-accent-ink: #140907;
+  --sp-primary-button-ink: var(--sp-accent-ink);
+  --sp-indigo: #818CF8;
+  --sp-indigo-soft: #1B1E38;
+  --sp-playable: #34D399;
+  --sp-playable-soft: #112923;
+  --sp-warning: #FBBF24;
+  --sp-warning-soft: #2B2212;
+  --sp-danger: #F87171;
+  --sp-danger-soft: #2C1619;
+
+  --sp-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.25);
+  --sp-shadow-md: 0 4px 16px rgb(0 0 0 / 0.32);
+  --sp-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.40);
+}

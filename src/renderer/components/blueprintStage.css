@@ -1,0 +1,211 @@
+.sp-blueprint {
+  --light: var(--sp-indigo);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4%;
+  gap: 12px;
+  overflow: auto;
+  background: var(--sp-bg-canvas);
+  color: var(--sp-text-primary);
+  text-align: center;
+}
+.sp-blueprint[data-phase='make'] {
+  --light: var(--sp-accent);
+}
+.sp-blueprint:is([data-phase='test'], [data-phase='done']) {
+  --light: var(--sp-playable);
+}
+.sp-blueprint[data-phase='repair'] {
+  --light: var(--sp-warning);
+}
+.sp-blueprint::before,
+.sp-blueprint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.sp-blueprint::before {
+  background: radial-gradient(var(--sp-border-strong) 1px, transparent 1px) center/24px 24px;
+  animation: bp-breathe 4s infinite alternate ease-in-out;
+}
+.sp-blueprint::after {
+  color: var(--light);
+  transition: color 0.6s;
+  background: radial-gradient(ellipse closest-side, currentColor, transparent);
+  opacity: 0.22;
+}
+.sp-blueprint > svg {
+  width: min(100%, 620px);
+  min-height: 0;
+  color: var(--light);
+  transition: color 0.6s;
+}
+.sp-blueprint > strong {
+  font: 650 var(--sp-text-h2)/1.45 var(--sp-font-display);
+  text-wrap: balance;
+}
+.sp-blueprint > div,
+.sp-blueprint span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sp-blueprint span {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--sp-surface);
+  color: var(--sp-text-secondary);
+  font-size: var(--sp-text-caption);
+  box-shadow: var(--sp-shadow-sm);
+  font-variant-numeric: tabular-nums;
+}
+.bp-wave {
+  stroke-dasharray: 14 6;
+  animation: bp-flow 2s linear infinite;
+}
+.bp-nodes > *,
+.bp-lock,
+.bp-floor,
+.bp-stick {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bp-lock 0.85s var(--sp-ease-out) backwards;
+}
+.bp-nodes > :nth-child(2) {
+  animation-delay: 0.2s;
+}
+.bp-nodes > :nth-child(3) {
+  animation-delay: 0.4s;
+}
+.bp-nodes > :nth-child(4) {
+  animation-delay: 0.6s;
+}
+.bp-card {
+  animation: bp-slide 0.65s var(--sp-ease-out);
+  filter: drop-shadow(0 5px 8px rgb(0 0 0 / 0.15));
+}
+.bp-bar {
+  transform-origin: 0 158px;
+  animation: bp-beat 0.64s ease-in-out infinite alternate;
+}
+.bp-scan {
+  animation: bp-scan 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 1px 6px currentColor);
+}
+.bp-fit {
+  animation: bp-fit 2.6s ease-in-out infinite;
+}
+.bp-valid {
+  animation: bp-valid 2.6s infinite;
+}
+.bp-key {
+  animation: bp-key 1.8s infinite;
+}
+.bp-ring {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bp-ring 1.8s 1.44s infinite;
+}
+@keyframes bp-breathe {
+  from {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes bp-flow {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes bp-lock {
+  from {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+@keyframes bp-slide {
+  from {
+    transform: translate(64px, -50px) rotate(9deg);
+    opacity: 0;
+  }
+}
+@keyframes bp-beat {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes bp-scan {
+  from {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(178px);
+    opacity: 0;
+  }
+}
+@keyframes bp-fit {
+  0%,
+  24%,
+  100% {
+    transform: translate(-26px, 14px);
+    stroke-dasharray: 6 3;
+  }
+  48%,
+  88% {
+    transform: none;
+  }
+}
+@keyframes bp-valid {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+  }
+  54%,
+  85% {
+    opacity: 1;
+  }
+}
+@keyframes bp-key {
+  5%,
+  15% {
+    fill: var(--sp-playable-soft);
+    stroke-width: 5;
+    transform: translateY(3px);
+  }
+  22% {
+    transform: none;
+  }
+}
+@keyframes bp-ring {
+  30%,
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+.sp-blueprint[data-still='true'] *,
+.sp-blueprint[data-still='true']::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-blueprint *,
+  .sp-blueprint::before,
+  .sp-blueprint::after {
+    animation: none;
+    transition: none;
+  }
+}

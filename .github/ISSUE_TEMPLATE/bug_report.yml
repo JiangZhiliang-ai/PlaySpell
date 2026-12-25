@@ -1,0 +1,51 @@
+name: 报告问题 / Bug report
+description: 提交可复现的问题 / Report a reproducible problem
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交号 / Version or commit
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境 / Environment
+      description: 请提供 macOS、芯片、Node.js 和 npm 的版本或型号。若涉及 Godot，请附引擎和模板版本。
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 出现问题的位置 / Area
+      options:
+        - 启动或登录 / Startup or sign-in
+        - 创作、审批或素材 / Creation, approvals, or assets
+        - 试玩或体检 / Preview or playability check
+        - 作品库或设置 / Library or settings
+        - 其他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 如涉及生成，请给出可公开的最短提示词、引擎路线、制作阶段和权限模式。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 / Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果 / Actual result
+      description: 可附截图或体检报告节选。提交前请移除账号、密钥、私人提示词和本机路径。
+    validations:
+      required: true

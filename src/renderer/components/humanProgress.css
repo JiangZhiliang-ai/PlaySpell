@@ -1,0 +1,209 @@
+.sp-progress {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  background: var(--sp-surface);
+  overflow-wrap: anywhere;
+}
+.sp-progress :is(.sp-narrative, .sp-log) :is(button:not(.sp-button), summary) {
+  cursor: pointer;
+  color: inherit;
+  font: 500 var(--sp-text-ui)/1.5 var(--sp-font-sans);
+}
+.sp-progress :focus-visible {
+  outline: 2px solid var(--sp-indigo);
+  outline-offset: 1px;
+}
+.sp-progress :is(.sp-failure, .sp-log, .sp-suggest) button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--sp-radius-control);
+}
+.sp-progress :is(.sp-failure, .sp-log, .sp-suggest) button:is(:hover, [aria-pressed='true']) {
+  background: var(--sp-surface-hover);
+}
+.sp-progress summary {
+  padding-block: 7px;
+  color: var(--sp-text-secondary);
+}
+.sp-narrative {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 14px 18px;
+}
+.sp-narrative > details {
+  border-bottom: 1px solid var(--sp-border-subtle);
+  padding-bottom: 5px;
+}
+.sp-narrative ol {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.sp-narrative li {
+  position: relative;
+  padding: 0 0 22px 26px;
+  color: var(--sp-text-secondary);
+}
+.sp-narrative li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 23px;
+  bottom: 2px;
+  border-left: 1px solid var(--sp-border-subtle);
+}
+.sp-narrative small {
+  font-size: var(--sp-text-caption);
+  color: var(--sp-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.sp-narrative :is(li, .sp-version) > strong + small {
+  float: right;
+  margin-left: 5px;
+}
+.sp-dot {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  height: 17px;
+  width: 17px;
+}
+.sp-dot:has(.lucide-check),
+.sp-milestones .lucide-check {
+  color: var(--sp-playable);
+}
+.sp-narrative li[aria-current] {
+  color: var(--sp-text-primary);
+  --tone: var(--sp-accent);
+  --soft: var(--sp-accent-soft);
+}
+.sp-narrative li[aria-current][data-phase='repair'] {
+  --tone: var(--sp-warning);
+  --soft: var(--sp-warning-soft);
+}
+.sp-narrative li[aria-current] > strong {
+  font-size: var(--sp-text-h3);
+}
+.sp-narrative li[aria-current] .sp-dot {
+  border-radius: 50%;
+  color: var(--tone);
+  animation: sp-pulse 2s ease-out infinite;
+}
+.sp-narrative li[aria-current] .sp-dot svg {
+  fill: currentColor;
+}
+.sp-action {
+  background: var(--soft, var(--sp-accent-soft));
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: var(--sp-radius-control);
+  clear: both;
+}
+.sp-milestones {
+  clear: both;
+  margin-top: 10px;
+  font-size: var(--sp-text-caption);
+  color: var(--sp-text-secondary);
+}
+.sp-milestones div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--sp-text-ui);
+  margin-bottom: 4px;
+}
+.sp-version {
+  margin: 16px 0;
+  padding: 2px 0 2px 13px;
+  border-left: 2px solid var(--sp-playable);
+}
+.sp-version p,
+.sp-suggest button {
+  background: var(--sp-indigo-soft);
+  padding: 8px;
+  border-radius: var(--sp-radius-control);
+}
+.sp-suggest strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.sp-narrative .sp-suggest button {
+  background: var(--sp-indigo-soft);
+  margin: 3px;
+}
+.sp-failure {
+  padding: 12px;
+  border-radius: var(--sp-radius-card);
+  background: var(--sp-danger-soft);
+}
+.sp-failure strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.sp-failure button {
+  text-decoration: underline;
+}
+.sp-log {
+  min-height: 0;
+  color: var(--sp-text-secondary);
+}
+.sp-progress > .sp-log {
+  border-top: 1px solid var(--sp-border-subtle);
+  padding: 6px 10px;
+  overflow: auto;
+  max-height: 48%;
+  flex-shrink: 0;
+}
+.sp-log-body {
+  animation: sp-log-in 0.22s var(--sp-ease-out);
+  font-size: var(--sp-text-caption);
+}
+.sp-records {
+  max-height: 25vh;
+  overflow: auto;
+  padding: 10px;
+  border-radius: var(--sp-radius-control);
+  background: var(--sp-surface-sunken);
+  color: var(--sp-text-primary);
+}
+.sp-records article,
+.sp-records pre {
+  white-space: pre-wrap;
+  font: 400 var(--sp-text-caption)/1.6 var(--sp-font-mono);
+  user-select: text;
+}
+.sp-records article {
+  border-top: 1px solid var(--sp-border-strong);
+  padding-block: 8px;
+}
+.sp-records [data-error='true'] {
+  border-left: 3px solid var(--sp-danger);
+  padding-left: 8px;
+}
+@keyframes sp-pulse {
+  50% {
+    box-shadow: 0 0 0 5px var(--soft);
+  }
+}
+@keyframes sp-log-in {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-narrative li[aria-current] .sp-dot,
+  .sp-log-body {
+    animation: none;
+  }
+}

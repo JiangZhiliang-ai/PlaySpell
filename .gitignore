@@ -1,0 +1,26 @@
+node_modules/
+/.cache/
+dist/
+release/
+coverage/
+*.log
+.DS_Store
+.playspell-smoke/
+.playspell-eval/
+
+# Local credentials and machine-specific state
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+.playspell-private/
+*.tsbuildinfo
+*.tmp
+_private/
+.playspell/
+src/generated/codex/
+schemas/codex/

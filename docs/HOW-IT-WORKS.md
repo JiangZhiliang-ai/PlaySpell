@@ -55,6 +55,6 @@
 | 作品里的 `artifacts/playtest/latest/` | 最近一次的 `report.json` 和截图，以前的记录可在旁边的 `history/` 找。 |
 | `~/Library/Application Support/PlaySpell/` | 作品清单 `projects.json`、设置、操作记录，以及游诀单独使用的 Codex 文件夹 `codex-home/`。 |
 
-`~` 表示你的个人文件夹。工作台用本机地址预览游戏，不会自动把作品发布出去。生成和修改时，相关内容会交给你选择的在线服务处理。[怎么分享给朋友](FAQ.md#怎样给朋友玩)
+`~` 表示你的个人文件夹。工作台用本机地址预览游戏。点「分享试玩」时，游诀会把选中游戏的浏览器版本发布到 here.now。生成和修改时，相关内容会交给你选择的在线服务处理。[怎么分享给朋友](FAQ.md#怎样给朋友玩)
 
 [使用指南](USER-GUIDE.md) · [参与开发](CONTRIBUTING.md)

@@ -24,7 +24,7 @@ Choose **About This Mac** from the Apple menu. If you see an M-series chip such 
 
 On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer yet.
 
-The new save location, engine picker, and model service settings are available when [running from the current source](#run-from-source). The installer above is v0.1.0.
+The installer above is v0.1.0. To share a playable link, choose where to save a game, pick an engine, or configure a model service, [run from the current source](#run-from-source).
 
 ## Game gallery
 
@@ -66,6 +66,7 @@ Your games stay on your Mac. When you create or edit a game, PlaySpell shares yo
 | Check on a build | Look on the left for the current step. Use the menu by the chat box to choose when PlaySpell should ask your permission. |
 | Troubleshoot a stuck character | Open **可玩性体检** to see which inputs PlaySpell tried and what changed on screen. |
 | Return to a game | Click its cover in **我的作品库** to pick up the conversation where you left off. |
+| Let friends play | Click **分享试玩** on a completed game. PlaySpell publishes the browser build to here.now and copies a public link that lasts 24 hours by default. |
 
 [All features](docs/FEATURES.md) · [Nine prompts to try](docs/EXAMPLES.md)
 

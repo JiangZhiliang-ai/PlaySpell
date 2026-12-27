@@ -553,6 +553,16 @@
   padding-top: 10px;
 }
 
+.game-library.sp-library .library-card-actions:has(.library-btn-share) {
+  flex-wrap: wrap;
+}
+
+.game-library.sp-library .library-card-actions:has(.library-btn-share) :is(.library-btn-primary, .library-btn-secondary) {
+  gap: 4px;
+  padding-inline: 7px;
+  white-space: nowrap;
+}
+
 .game-library.sp-library .library-btn-primary,
 .game-library.sp-library .library-btn-secondary {
   display: inline-flex;

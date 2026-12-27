@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   nativeImage,
@@ -103,6 +104,7 @@ import {
 } from './mediaProviderStore.js';
 import { MEDIA_DYNAMIC_TOOLS, MediaToolBroker } from './mediaToolBroker.js';
 import { PreviewServer } from './previewServer.js';
+import { TrialShare } from './trialShare.js';
 import {
   buildAiIconPrompt,
   writeProjectIcon,
@@ -182,7 +184,10 @@ const manualExperienceControllers = new Map<string, AbortController>();
 const projectRunReservations = new Set<string>();
 const projectDeletionReservations = new Set<string>();
 const projectFilesystemAccessCounts = new Map<string, number>();
+const trialOperations = new Map<string, Promise<unknown>>();
+const trialShutdown = new AbortController();
 let projectStore: ProjectStore;
+let trialShare: TrialShare;
 let assetPlanStore: AssetPlanStore;
 let eventLog: EventLog;
 let godotEnvironmentService: GodotEnvironmentService;
@@ -245,6 +250,7 @@ async function launch(): Promise<void> {
   }
 
   const userData = app.getPath('userData');
+  trialShare = new TrialShare(join(userData, 'trial-shares'));
   if (evaluation && userData !== evaluation.paths.userData) throw new Error('评测 userData 隔离失败');
   const defaultWorkspace = evaluation?.paths.run ?? (smokeCapture
     ? join(userData, 'smoke-projects')
@@ -896,6 +902,7 @@ function bindIpc(): void {
         eventLog.remove(project.id),
         assetPlanStore.removeProject(project.id),
         imageGenerationAttestations.removeProject(project.id),
+        trialShare.remove(project.id),
       ]);
       if (process.env.PLAYSPELL_DEBUG === '1') {
         cleanup.forEach((result) => {
@@ -948,6 +955,21 @@ function bindIpc(): void {
       release();
     }
   });
+  handle('playspell:trial:publish', (_event, projectId: string) =>
+    withTrialOperation(projectId, async (project) => {
+      await requireTrialBuild(project);
+      if (smokeCapture) throw new Error('界面检查期间暂停公开分享。');
+      const signal = AbortSignal.any([trialShutdown.signal, AbortSignal.timeout(120_000)]);
+      const result = await trialShare.publish(project, signal);
+      let copied = false;
+      try {
+        clipboard.writeText(result.publicUrl);
+        copied = clipboard.readText() === result.publicUrl;
+      } catch {
+        // Keep the verified URL available for manual copying.
+      }
+      return { ...result, copied };
+    }));
   handle('playspell:project:assets:import', async (_event, projectId: string) => {
     const id = validateProjectId(projectId);
     const release = acquireProjectFilesystemAccess(id);
@@ -1719,8 +1741,30 @@ function isProjectBusyForMutation(
   return harness.isRunning(projectId)
     || (!options.ignoreRunReservation && projectRunReservations.has(projectId))
     || (!options.ignoreDeletionReservation && projectDeletionReservations.has(projectId))
+    || trialOperations.has(projectId)
     || experienceEvaluationRuns.has(projectId)
     || assetIngestionRuns.has(projectId);
+}
+
+async function withTrialOperation<T>(projectId: string, work: (project: ProjectRecord) => Promise<T>): Promise<T> {
+  const id = validateProjectId(projectId);
+  if (isProjectBusyForMutation(id)) throw new Error('项目正在处理，请等待当前任务结束后再分享试玩。');
+  const release = acquireProjectFilesystemAccess(id);
+  const operation = projectStore.get(id).then(work);
+  trialOperations.set(id, operation);
+  try {
+    return await operation;
+  } finally {
+    trialOperations.delete(id);
+    release();
+  }
+}
+
+async function requireTrialBuild(project: ProjectRecord): Promise<void> {
+  if (project.status !== 'completed') throw new Error('请先完成当前版本，再生成试玩页。');
+  if (!await projectDirectoryAvailable(project)) {
+    throw new Error('找不到游戏文件夹。请在作品库重新连接文件夹后再分享。');
+  }
 }
 
 function acquireProjectFilesystemAccess(projectId: string): () => void {
@@ -2500,12 +2544,14 @@ async function captureSmoke(window: BrowserWindow, target: string): Promise<void
 }
 
 async function shutdown(): Promise<void> {
+  trialShutdown.abort();
   approvalBroker?.closeAll();
   for (const controller of manualExperienceControllers.values()) controller.abort();
   manualExperienceControllers.clear();
   const projects = projectStore ? await projectStore.list().catch(() => []) : [];
   const stopRuns = Promise.allSettled(projects.map((project) => harness.stop(project.id)));
   await Promise.race([stopRuns, delay(5_000)]);
+  await Promise.allSettled(trialOperations.values());
   await Promise.allSettled([previews.stopAll(), playtestPreviews.stopAll(), runtime.stop()]);
   await Promise.race([Promise.allSettled([...backgroundRuns]), delay(2_000)]);
   await projectStore?.list().catch(() => undefined);

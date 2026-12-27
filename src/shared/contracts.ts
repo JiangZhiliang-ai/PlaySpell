@@ -79,6 +79,12 @@ export interface ProjectRecord {
   icon: ProjectIcon | null;
 }
 
+export interface TrialShareStatus {
+  publicUrl: string;
+  expiresAt: string;
+  copied: boolean;
+}
+
 export type AgentEventKind =
   | 'user'
   | 'lifecycle'
@@ -529,6 +535,7 @@ export interface PlaySpellApi {
   stopProject(projectId: string): Promise<ProjectRecord>;
   /** Opens the project folder, prompting to reconnect it first if it was moved or renamed. */
   revealProject(projectId: string): Promise<ProjectRecord | null>;
+  publishTrial(projectId: string): Promise<TrialShareStatus>;
   importProjectAssets(projectId: string): Promise<GameAssetRecord[]>;
   /** Files are resolved to native paths in preload and validated again by AssetStore in Main. */
   importDroppedProjectAssets(projectId: string, files: readonly unknown[]): Promise<GameAssetRecord[]>;

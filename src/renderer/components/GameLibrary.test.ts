@@ -190,6 +190,7 @@ describe('GameLibrary filtering, search, sorting, and rendering', () => {
         covers: { 'g-playable-1': 'data:image/png;base64,AAAA' },
         scores: { 'g-playable-1': 96, 'g-playable-2': 91 },
         onPlayProject: () => undefined,
+        onShareProject: () => undefined,
         onEditProject: () => undefined,
         onCreateNew: () => undefined,
         onTogglePinned: () => undefined,
@@ -206,6 +207,8 @@ describe('GameLibrary filtering, search, sorting, and rendering', () => {
     expect(markup).toContain('91分 · Godot');
     expect(markup).toContain('阶段 2/5：制作画面与玩法');
     expect(markup).toContain('立即开玩');
+    expect(markup.match(/library-btn-share/gu)).toHaveLength(2);
+    expect(markup).toContain('分享试玩');
     expect(markup).toContain('改版');
     expect(markup).toContain('进入查看进度');
     expect(markup).toContain('继续处理');

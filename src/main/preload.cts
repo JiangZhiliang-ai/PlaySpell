@@ -93,6 +93,7 @@ const api: PlaySpellApi = {
     ipcRenderer.invoke('playspell:project:stop', projectId) as Promise<ProjectRecord>,
   revealProject: (projectId: string) =>
     ipcRenderer.invoke('playspell:project:reveal', projectId) as Promise<ProjectRecord | null>,
+  publishTrial: projectId => ipcRenderer.invoke('playspell:trial:publish', projectId),
   importProjectAssets: (projectId: string) =>
     ipcRenderer.invoke('playspell:project:assets:import', projectId) as Promise<GameAssetRecord[]>,
   importDroppedProjectAssets: (projectId: string, files: readonly unknown[]) => {

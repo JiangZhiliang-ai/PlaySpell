@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Settings,
+  Share2,
   Sparkles,
   Sun,
   Trash2,
@@ -202,6 +203,7 @@ export interface GameLibraryProps {
   initialQuery?: string;
   initialSort?: GameLibrarySort;
   onPlayProject: (project: ProjectRecord) => void;
+  onShareProject?: (project: ProjectRecord) => void;
   onEditProject?: (project: ProjectRecord) => void;
   onCreateNew: () => void;
   onOpenRail?: () => void;
@@ -232,6 +234,7 @@ export function GameLibrary({
   initialQuery = '',
   initialSort = 'recent',
   onPlayProject,
+  onShareProject,
   onEditProject,
   onCreateNew,
   onOpenRail,
@@ -575,9 +578,17 @@ export function GameLibrary({
                             <Play size={13} fill="currentColor" />
                             <span>立即开玩</span>
                           </button>
+                          {onShareProject && (
+                            <button type="button" className="library-btn-secondary library-btn-share"
+                              title="自动发布到 here.now 并复制公开试玩链接，24 小时内可玩"
+                              onClick={() => onShareProject(project)}>
+                              <Share2 size={13} aria-hidden="true" />
+                              <span>分享试玩</span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            className="library-btn-secondary"
+                            className="library-btn-secondary library-btn-edit"
                             onClick={() => editHandler(project)}
                           >
                             <span>改版</span>

@@ -418,7 +418,7 @@ async function verifyIndexReferences(
   return outputs;
 }
 
-function extractHtmlReferences(html: string): string[] {
+export function extractHtmlReferences(html: string): string[] {
   const references = new Set<string>();
   const resourceTags = new Set(['script', 'link', 'img', 'source', 'audio', 'video', 'track', 'object', 'embed', 'input', 'iframe']);
   const resourceAttributes = new Set(['src', 'href', 'poster', 'data', 'srcset']);

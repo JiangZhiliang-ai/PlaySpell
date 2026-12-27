@@ -510,7 +510,7 @@ function sendError(response: ServerResponse, statusCode: number, message: string
   response.end(`${message}\n`);
 }
 
-function contentType(path: string): string {
+export function contentType(path: string): string {
   return CONTENT_TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream';
 }
 

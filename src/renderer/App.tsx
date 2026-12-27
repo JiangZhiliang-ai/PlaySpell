@@ -30,6 +30,7 @@ import type {
   BootstrapPayload,
   ProjectRecord,
   RuntimeStatus,
+  TrialShareStatus,
 } from '../shared/contracts';
 import { ApprovalCard, isCautionApproval } from './components/ApprovalCard';
 import { ApprovalModePill } from './components/ApprovalModePill';
@@ -45,6 +46,7 @@ import { IconRevisions } from './components/ProjectIcon';
 import { ProjectRail } from './components/ProjectRail';
 import { RenameProjectModal } from './components/RenameProjectModal';
 import { SettingsModal, type SettingsSection } from './components/SettingsModal';
+import { TrialShareModal } from './components/TrialShareModal';
 import { PROJECT_STATUS_LABELS, toMessage } from './ui';
 import {
   WORKSPACE_HOME_TARGET, WORKSPACE_LIBRARY_TARGET, workspaceProjectTarget,
@@ -80,6 +82,12 @@ export function App() {
   const [loadingError, setLoadingError] = useState('');
   const [renameTarget, setRenameTarget] = useState<ProjectRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProjectRecord | null>(null);
+  const [shareTarget, setShareTarget] = useState<{
+    project: ProjectRecord;
+    result?: TrialShareStatus;
+    error?: string;
+  } | null>(null);
+  const publishingProjects = useRef(new Set<string>());
   const [projectActionBusy, setProjectActionBusy] = useState(false);
   const workspaceRef = useRef<HTMLElement>(null);
   const selectedId = view.kind === 'project' ? view.projectId : undefined;
@@ -363,6 +371,22 @@ export function App() {
     }
   }
 
+  async function shareProject(project: ProjectRecord) {
+    setShareTarget({ project });
+    // Reopening while the upload is in flight reuses its result.
+    if (publishingProjects.current.has(project.id)) return;
+    publishingProjects.current.add(project.id);
+    try {
+      const result = await window.playspell.publishTrial(project.id);
+      setShareTarget(current => current?.project.id === project.id ? { project, result } : current);
+    } catch (reason) {
+      const error = toMessage(reason) || '没有生成试玩链接，请再试一次。';
+      setShareTarget(current => current?.project.id === project.id ? { project, error } : current);
+    } finally {
+      publishingProjects.current.delete(project.id);
+    }
+  }
+
   async function renameProject(name: string) {
     if (!renameTarget || projectActionBusy) return;
     setProjectActionBusy(true);
@@ -533,6 +557,7 @@ export function App() {
         </> : view.kind === 'library' ? (
           <GameLibrary {...projectActions} projects={projects} covers={covers} theme={settings.theme}
             onPlayProject={navigateToProject} onEditProject={project => navigate(workspaceProjectTarget(project.id,true))}
+            onShareProject={shareProject}
             onCreateNew={openHomeCreator} onOpenRail={() => setRailOpen(true)}
             onToggleTheme={() => void toggleTheme()} onOpenSettings={() => openSettings()}/>
         ) : (
@@ -584,6 +609,15 @@ export function App() {
           onDelete={() => void deleteProject()}
         />
       ) : null}
+
+      {shareTarget && (
+        <TrialShareModal
+          key={shareTarget.project.id}
+          {...shareTarget}
+          onRetry={() => void shareProject(shareTarget.project)}
+          onClose={() => setShareTarget(null)}
+        />
+      )}
 
       {!inline && approval}
       {error ? (

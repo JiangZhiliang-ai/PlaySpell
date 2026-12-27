@@ -82,6 +82,20 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
 
   // Exercise the actual preview -> saved PNG -> thumbnail path without a model or an external fixture.
   await click('.home-library-link');
+  const shareButton = '.sp-library .library-card:has([aria-label="打开 星环航线"]) .library-btn-share';
+  await has(shareButton);
+  await js(element(shareButton) + '.focus()');
+  await click(shareButton);
+  await has('.trial-share-modal');
+  await wait(element('.trial-share-error') + '?.textContent.includes("界面检查期间暂停公开分享")');
+  await click('.trial-share-retry');
+  await has('.trial-share-error');
+  if (await js("!!document.querySelector('.trial-share-modal form, .trial-share-modal input')")) {
+    throw new Error('分享操作要求手动输入地址');
+  }
+  await click('.trial-share-modal [aria-label="关闭"]');
+  await wait('document.activeElement.matches(' + JSON.stringify(shareButton) + ')');
+  process.stdout.write('Trial sharing · direct publish, offline retry and focus return\n');
   await click('.sp-library [aria-label="打开 星环航线"]');
   await has('.sp-screen iframe:not([hidden])');
   await delay(900);
@@ -242,7 +256,7 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
     await has('.sp-editor[hidden]');
     await approval('floating');
     await click('.sp-studio-bar button:nth-child(2)');
-    await click('.sp-library .library-btn-secondary');
+    await click('.sp-library .library-btn-edit');
     await wait('document.activeElement.matches(".sp-composer textarea")');
     await click('.compact-create');
     await click('.sp-home [aria-label="设置"]');

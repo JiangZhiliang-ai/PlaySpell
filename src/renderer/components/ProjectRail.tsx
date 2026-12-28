@@ -89,39 +89,47 @@ export function formatRailRelativeTime(value: string, nowMs = Date.now()): strin
   return `${days}天前`;
 }
 
-function railRuntimeSummary(runtime: RuntimeStatus): { title: string; subtitle: string; ready: boolean } {
+function railRuntimeSummary(runtime: RuntimeStatus): { title: string; subtitle: string; section: SettingsSection; dot: string } {
   if (runtime.state === 'ready' && runtime.account) {
+    if (!runtime.capabilities.imageGeneration && !runtime.capabilities.externalImageGeneration) {
+      return { title: '请配置图像服务', subtitle: '点击打开图像与声音服务', section: 'media', dot: 'idle' };
+    }
     return {
       title: '创作引擎已就绪',
       subtitle: runtime.modelService?.model ?? runtime.account.email ?? '账号已连接',
-      ready: true,
+      section: runtime.modelService ? 'models' : 'environment',
+      dot: 'ready',
     };
   }
   if (runtime.state === 'ready' && !runtime.account) {
     return {
-      title: '请登录创作账号',
-      subtitle: '点击打开账户设置',
-      ready: false,
+      title: '选择模型服务',
+      subtitle: 'ChatGPT 或 API Key',
+      section: 'account',
+      dot: 'idle',
     };
   }
   if (runtime.state === 'starting') {
     return {
       title: '正在启动创作引擎…',
       subtitle: '稍候即可开始创作',
-      ready: false,
+      section: 'account',
+      dot: runtime.state,
     };
   }
   if (runtime.state === 'error') {
     return {
       title: '创作引擎需要检查',
       subtitle: runtime.error ?? '点击查看运行环境',
-      ready: false,
+      section: 'environment',
+      dot: runtime.state,
     };
   }
   return {
     title: '创作引擎未启动',
     subtitle: '点击查看环境设置',
-    ready: false,
+    section: 'environment',
+    dot: runtime.state,
   };
 }
 
@@ -391,14 +399,14 @@ export function ProjectRail({
             type="button"
             className="runtime-mini"
             title={runtimeInfo.title}
-            onClick={() => onSettings(runtime.account ? 'environment' : 'account')}
+            onClick={() => onSettings(runtimeInfo.section)}
           >
             <Gauge size={15} />
             <span>
               <strong>{runtimeInfo.title}</strong>
               <small>{runtimeInfo.subtitle}</small>
             </span>
-            <i className={`runtime-dot state-${runtimeInfo.ready ? 'ready' : runtime.state}`} />
+            <i className={`runtime-dot state-${runtimeInfo.dot}`} />
           </button>
           <button className="rail-settings" type="button" title="设置" onClick={() => onSettings()}>
             <Settings size={15} />

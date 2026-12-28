@@ -1,6 +1,6 @@
 {
   "name": "playspell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "PlaySpell AI Game Studio turns a single sentence into a playable Web or Godot game on your desktop.",

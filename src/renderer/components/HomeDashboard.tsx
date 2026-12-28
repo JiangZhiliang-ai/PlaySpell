@@ -39,6 +39,7 @@ import { ModelPicker } from './ModelPicker';
 import { Modal } from './Modal';
 import { ProjectIconImage } from './ProjectIcon';
 import { RotatingIdeaInput } from './RotatingIdeaInput';
+import type { SettingsSection } from './SettingsModal';
 import {
   VoiceDictationButton,
   VoiceWaveformBar,
@@ -233,7 +234,7 @@ export interface HomeDashboardProps {
   onOpenProject: (project: ProjectRecord) => void;
   onOpenLibrary?: () => void;
   onOpenRail: () => void;
-  onOpenSettings: (section?: 'account' | 'environment' | 'media') => void;
+  onOpenSettings: (section?: SettingsSection) => void;
   onToggleTheme: () => void;
 }
 
@@ -284,6 +285,7 @@ export function HomeDashboard({
     [model, models],
   );
   const runtimeReady = runtime.state === 'ready' && Boolean(runtime.account);
+  const needsService = runtime.state === 'ready' && !runtime.account && !runtime.modelService;
   const engineAndMediaReady = runtimeReady && imageGenerationAvailable;
   const launchReady = engineAndMediaReady && idea.trim().length > 0 && !busy && !locationBusy;
   const askForDirectory = settings.projectLocationMode === 'ask';
@@ -527,7 +529,7 @@ export function HomeDashboard({
     : !runtimeReady
       ? runtime.state === 'starting'
         ? '创作引擎启动中…'
-        : '点击连接创作引擎'
+        : needsService ? '选择模型服务' : '检查创作引擎'
       : '请配置图像生成服务';
 
   return (
@@ -704,16 +706,30 @@ export function HomeDashboard({
 
                 {approvalPicker}
 
-                <ModelPicker
-                  models={models}
-                  value={activeModel?.model ?? ''}
-                  effort={effort}
-                  defaultModel={settings.defaultModel}
-                  defaultEffort={settings.defaultEffort}
-                  disabled={busy}
-                  onChange={setModel}
-                  onEffortChange={setEffort}
-                />
+                {needsService ? (
+                  <div className="home-service-choices" role="group" aria-label="选择模型服务">
+                    <button type="button" className="home-ref-button" onClick={() => onOpenSettings('account')}>
+                      登录 ChatGPT
+                    </button>
+                    <span>或</span>
+                    <button type="button" className="home-ref-button" onClick={() => onOpenSettings('external')}>
+                      使用 API Key
+                    </button>
+                  </div>
+                ) : (
+                  <ModelPicker
+                    models={models}
+                    value={activeModel?.model ?? ''}
+                    effort={effort}
+                    defaultModel={settings.defaultModel}
+                    defaultEffort={settings.defaultEffort}
+                    disabled={busy}
+                    onChange={setModel}
+                    onEffortChange={setEffort}
+                    externalModel={runtime.modelService?.model}
+                    onOpenServices={() => onOpenSettings(runtime.modelService ? 'models' : 'external')}
+                  />
+                )}
 
                 <span className="home-prompt-spacer" aria-hidden="true" />
 
@@ -723,7 +739,7 @@ export function HomeDashboard({
                   aria-label={busy ? '正在准备制作' : '开始做游戏'}
                   disabled={!launchReady}
                   title={!runtimeReady
-                    ? '请先连接创作引擎并登录账号'
+                    ? needsService ? '先登录 ChatGPT 或使用自己的 API Key' : '请先检查创作引擎的运行环境'
                     : !imageGenerationAvailable
                       ? '请先在设置中检查图像生成服务'
                       : idea.trim()

@@ -72,6 +72,16 @@
 }
 .sp-composer__controls label { min-width: 0; }
 .sp-composer__controls select { width: 100%; text-overflow: ellipsis; }
+.sp-composer .sp-composer__media,
+.sp-composer .sp-composer__service {
+  min-height: 32px;
+  padding: var(--sp-space-1) var(--sp-space-2);
+  color: var(--sp-indigo);
+  font-size: var(--sp-text-caption);
+}
+.sp-composer .sp-composer__media { margin: var(--sp-space-1) var(--sp-space-2); }
+.sp-composer .sp-composer__service { grid-column: span 2; justify-content: space-between; }
+.sp-composer__service span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sp-composer .sp-approval-mode__trigger { width: 100%; gap: 4px; padding-inline: 5px; white-space: nowrap; }
 
 .sp-composer .sp-composer__assets,

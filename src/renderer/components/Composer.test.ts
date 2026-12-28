@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AppSettings, ModelOption, ProjectRecord } from '../../shared/contracts';
+import type { AppSettings, ModelOption, ProjectRecord, RuntimeStatus } from '../../shared/contracts';
+import { BRAND } from '../../shared/brand';
 import { Composer, composerActionMode } from './Composer';
 import { DemoModeToggle } from './DemoModeToggle';
 import { SettingsModal } from './SettingsModal';
@@ -39,6 +40,12 @@ const settings = {
   defaultModel: 'gpt-5.6-sol',
   defaultEffort: 'medium',
 } as AppSettings;
+
+const signedOut: RuntimeStatus = {
+  state: 'ready', binaryPath: null, version: null, codexHome: null,
+  account: null, models: [], error: null,
+  capabilities: { imageGeneration: false, externalImageGeneration: false, namespaceTools: false, webSearch: false },
+};
 
 describe('Composer', () => {
   it('offers demo mode off by default and explains the optional tradeoffs', () => {
@@ -114,6 +121,45 @@ describe('Composer', () => {
     expect(markup).toContain('每次询问');
     expect(markup).not.toContain('本轮都允许');
     expect(markup).not.toMatch(/工坊|角色包|荷塘/u);
+  });
+
+  it('shows both ways to start from account settings and identifies the running version', () => {
+    const markup = renderToStaticMarkup(createElement(SettingsModal, {
+      value: settings,
+      runtime: signedOut,
+      onClose: vi.fn(), onSaved: vi.fn(), onRuntime: vi.fn(),
+    }));
+    expect(markup).toContain('登录 ChatGPT');
+    expect(markup).toContain('使用 API Key');
+    expect(markup).toContain('需另配图像服务');
+    expect(markup).toContain(`在 ${BRAND.about.title} 中创作`);
+    expect(markup).toContain(`${BRAND.productName} v${BRAND.version}`);
+  });
+
+  it('opens API setup from the direct shortcut without changing the standard default service', () => {
+    const render = (initialSection: 'external' | 'models') => renderToStaticMarkup(createElement(SettingsModal, {
+      initialSection, value: settings, runtime: signedOut,
+      onClose: vi.fn(), onSaved: vi.fn(), onRuntime: vi.fn(),
+    }));
+    const external = render('external');
+    expect(external).toContain('data-section="models" aria-current="page"');
+    expect(external).toContain('type="password"');
+    expect(external).toContain('获取模型');
+    const standard = render('models');
+    expect(standard).not.toContain('type="password"');
+    expect(standard).toContain('去登录 ChatGPT');
+  });
+
+  it('lets users change an external model and fix missing images while generation is disabled', () => {
+    const markup = renderToStaticMarkup(createElement(Composer, {
+      project: { ...project, status: 'completed' }, models, settings,
+      imageGenerationAvailable: false, disabled: true, onOpenImageSettings: vi.fn(),
+      modelAction: { label: 'example-model', open: vi.fn() }, onRun: vi.fn(), onStop: vi.fn(),
+    }));
+    expect(markup).toContain('example-model · 模型服务');
+    expect(markup).toContain('请先配置图像服务');
+    expect(markup).not.toContain('aria-label="推理强度"');
+    expect(markup).not.toContain('aria-label="模型"');
   });
 
   it('shows resume after a newly created game is stopped before a thread id exists', () => {

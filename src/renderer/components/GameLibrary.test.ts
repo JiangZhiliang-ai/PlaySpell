@@ -250,14 +250,14 @@ describe('GameLibrary filtering, search, sorting, and rendering', () => {
 });
 
 describe('HomeDashboard & VoiceDictationButton', () => {
-  it('renders HomeDashboard with voice dictation entry, reference media button, 3 quick-play cards, and zero legacy jargon', () => {
-    const markup = renderToStaticMarkup(
+  function renderHome(runtime: RuntimeStatus, imageGenerationAvailable: boolean) {
+    return renderToStaticMarkup(
       createElement(HomeDashboard, {
-        runtime: SAMPLE_RUNTIME,
+        runtime,
         settings: SAMPLE_SETTINGS,
         projects: SAMPLE_PROJECTS,
-        models: SAMPLE_MODELS,
-        imageGenerationAvailable: true,
+        models: runtime.models,
+        imageGenerationAvailable,
         busy: false,
         focusSignal: 0,
         scores: { 'g-playable-1': 96 },
@@ -270,7 +270,34 @@ describe('HomeDashboard & VoiceDictationButton', () => {
         onToggleTheme: () => undefined,
       }),
     );
+  }
 
+  it('offers both ways to connect before login, even if a local model list is cached', () => {
+    for (const models of [[], SAMPLE_RUNTIME.models]) {
+      const markup = renderHome({ ...SAMPLE_RUNTIME, account: null, models }, false);
+      expect(markup).toContain('选择模型服务');
+      expect(markup).toContain('>登录 ChatGPT</button>');
+      expect(markup).toContain('>使用 API Key</button>');
+      expect(markup).not.toMatch(/登录后读取模型|请配置图像生成服务|切换模型与推理强度/u);
+    }
+  });
+
+  it('opens external model settings directly and flags missing image service separately', () => {
+    const runtime = {
+      ...SAMPLE_RUNTIME,
+      account: { type: 'model-service', email: null, planType: null },
+      modelService: { provider: 'custom', baseUrl: 'https://example.com/v1', model: 'example-model' },
+      models: [],
+    } satisfies RuntimeStatus;
+    const markup = renderHome(runtime, false);
+    expect(markup).toContain('example-model · 更换模型服务');
+    expect(markup).toContain('请配置图像生成服务');
+    expect(markup).not.toMatch(/登录 ChatGPT|切换模型与推理强度/u);
+  });
+
+  it('renders HomeDashboard with voice dictation entry, reference media button, 3 quick-play cards, and zero legacy jargon', () => {
+    const markup = renderHome(SAMPLE_RUNTIME, true);
+    expect(markup).toContain('切换模型与推理强度');
     expect(markup).toContain('今天想做什么游戏来玩？');
     expect(markup).toContain('创作引擎已就绪');
     expect(markup).toContain('口述');

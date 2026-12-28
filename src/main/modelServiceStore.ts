@@ -1,14 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { modelPresets, type ModelService, type ModelServiceInput } from '../shared/modelService.js';
+import { modelPresets, type ModelService, type ModelServiceConnection, type ModelServiceInput } from '../shared/modelService.js';
 import type { MediaProviderSecretCodec } from './mediaProviderStore.js';
 
-function normalize(input: ModelService): ModelService {
-  const { provider, baseUrl, model } = input;
+type Endpoint = Pick<ModelService, 'provider' | 'baseUrl'>;
+
+export function modelId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const id = value.trim();
+  return /^[\w.][\w./:@-]{0,159}$/u.test(id) ? id : null;
+}
+
+function normalizeEndpoint({ provider, baseUrl }: Endpoint): Endpoint {
   if (typeof provider !== 'string' || !Object.hasOwn(modelPresets, provider)) throw new Error('请选择模型服务。');
-  if (typeof model !== 'string' || !/^[\w.][\w./:@-]{0,159}$/u.test(model.trim())) {
-    throw new Error('请填写服务商提供的模型名，例如 qwen-plus。');
-  }
   const url = typeof baseUrl === 'string' && baseUrl.length < 2048 && URL.parse(baseUrl);
   if (!url || url.username || url.password || /[?#]/u.test(url.href) ||
       !(url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1'))) {
@@ -17,7 +21,13 @@ function normalize(input: ModelService): ModelService {
   const root = url.href.replace(/\/+$/u, '');
   if (/\/(?:chat\/completions|responses)$/iu.test(root)) throw new Error('只填基础地址，去掉末尾的 /chat/completions 或 /responses。');
   if (provider !== 'custom' && root !== modelPresets[provider].baseUrl) throw new Error('要换地址，请选「自定义」。');
-  return { provider, baseUrl: root, model: model.trim() };
+  return { provider, baseUrl: root };
+}
+
+function normalize(input: ModelService): ModelService {
+  const model = modelId(input.model);
+  if (!model) throw new Error('请填写服务商提供的模型名，例如 qwen-plus。');
+  return { ...normalizeEndpoint(input), model };
 }
 
 function validateKey(key: unknown): string {
@@ -49,12 +59,21 @@ export class ModelServiceStore {
 
   resolve(input: ModelServiceInput | ModelService): ModelServiceInput {
     const service = normalize(input);
-    if ('apiKey' in input && input.apiKey !== '') {
-      const apiKey = validateKey(input.apiKey);
-      if (apiKey.length >= 8 && (service.baseUrl.includes(apiKey) || service.model.includes(apiKey))) {
-        throw new Error('请把密钥从地址或模型名里删掉。');
-      }
-      return { ...service, apiKey };
+    const apiKey = this.#resolveKey(service, 'apiKey' in input ? input.apiKey : '');
+    if (apiKey.length >= 8 && service.model.includes(apiKey)) throw new Error('请把密钥从模型名里删掉。');
+    return { ...service, apiKey };
+  }
+
+  resolveConnection(input: ModelServiceConnection): ModelServiceConnection {
+    const service = normalizeEndpoint(input);
+    return { ...service, apiKey: this.#resolveKey(service, input.apiKey) };
+  }
+
+  #resolveKey(service: Endpoint, key: string): string {
+    if (key !== '') {
+      const apiKey = validateKey(key);
+      if (apiKey.length >= 8 && service.baseUrl.includes(apiKey)) throw new Error('请把密钥从地址里删掉。');
+      return apiKey;
     }
     if (service.provider !== this.#service?.provider || service.baseUrl !== this.#service.baseUrl) {
       throw new Error('首次使用或换地址后，请填写 API Key。');
@@ -63,7 +82,7 @@ export class ModelServiceStore {
       if (!this.codec.isAvailable()) throw new Error();
       const data = JSON.parse(this.codec.open(this.#sealed));
       if (data.provider !== service.provider || data.baseUrl !== service.baseUrl) throw new Error();
-      return { ...service, apiKey: validateKey(data.apiKey) };
+      return validateKey(data.apiKey);
     } catch {
       throw new Error('读不到保存的 API Key，请重新填写。');
     }

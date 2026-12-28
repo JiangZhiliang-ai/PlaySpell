@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
-import { modelPresets, type ModelServiceInput } from '../shared/modelService.js';
+import { modelPresets, type ModelServiceConnection, type ModelServiceInput } from '../shared/modelService.js';
+import { modelId } from './modelServiceStore.js';
 
 type Item = Record<string, unknown>;
 type Call = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -57,6 +58,55 @@ export function toChatRequest(body: Item): ChatRequest {
 
 class ServiceError extends Error {}
 
+async function readServiceJson(response: Response, limit: number, tooLarge: string) {
+  const reader = response.body!.getReader();
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw new ServiceError(tooLarge);
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+// Only query the selected account on demand. A listed ID does not imply tool support.
+export async function listServiceModels(service: ModelServiceConnection): Promise<string[]> {
+  const signal = AbortSignal.timeout(10_000);
+  try {
+    const response = await fetch(service.baseUrl + '/models', {
+      method: 'GET', redirect: 'error', signal,
+      headers: { Accept: 'application/json', Authorization: 'Bearer ' + service.apiKey },
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      if ([401, 403].includes(response.status)) throw new ServiceError('服务商拒绝访问，请检查 API Key 和模型权限。');
+      if (response.status === 429) throw new ServiceError('请求太频繁，请稍后再试。');
+      throw new ServiceError('未能获取模型列表（HTTP ' + response.status + '）。可以手动填写模型名。');
+    }
+    const result = await readServiceJson(response, 4 * 1024 ** 2, '模型列表过大，请手动填写模型名。');
+    const models = new Set<string>();
+    if (Array.isArray(result?.data)) {
+      for (const item of result.data) {
+        const id = modelId(item?.id);
+        if (id && !id.includes(service.apiKey)) models.add(id);
+        if (models.size > 4096) throw new ServiceError('模型列表过大，请手动填写模型名。');
+      }
+    }
+    if (!models.size) throw new ServiceError('服务商没有返回可选的模型。可以手动填写模型名。');
+    return [...models].sort();
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    throw new ServiceError(signal.aborted ? '获取模型列表超时，请稍后再试。'
+      : '未能获取模型列表，请检查网络和基础地址。也可以手动填写模型名。');
+  }
+}
+
 async function chat(service: ModelServiceInput, request: ChatRequest, signal: AbortSignal) {
   try {
     const response = await fetch(service.baseUrl + '/chat/completions', {
@@ -64,7 +114,9 @@ async function chat(service: ModelServiceInput, request: ChatRequest, signal: Ab
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + service.apiKey },
       body: JSON.stringify({
         model: service.model, stream: false, ...request,
-        ...(['deepseek', 'glm'].includes(service.provider) ? { thinking: { type: 'disabled' } } : {}),
+        ...(service.provider === 'deepseek' ||
+          (service.provider === 'glm' && modelPresets.glm.models.includes(service.model))
+          ? { thinking: { type: 'disabled' } } : {}),
         ...(service.provider === 'kimi' && service.model.startsWith('kimi-k3') ? { reasoning_effort: 'low' } : {}),
       }),
     });
@@ -74,20 +126,7 @@ async function chat(service: ModelServiceInput, request: ChatRequest, signal: Ab
         ? '服务商拒绝访问，请检查 API Key 和模型权限。'
         : '模型服务返回 HTTP ' + response.status + '，请检查地址、模型名和额度。');
     }
-    const reader = response.body!.getReader();
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > LIMIT) {
-        await reader.cancel();
-        throw new ServiceError('模型回复太长，请缩短这次任务。');
-      }
-      chunks.push(Buffer.from(value));
-    }
-    const result = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const result = await readServiceJson(response, LIMIT, '模型回复太长，请缩短这次任务。');
     const choice = result?.choices?.[0];
     const message: Message = choice?.message;
     if (choice?.finish_reason === 'length') throw new ServiceError('模型回复被截断，请缩短这次任务。');

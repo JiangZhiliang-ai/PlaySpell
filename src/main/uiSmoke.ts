@@ -98,14 +98,29 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
   process.stdout.write('Trial sharing · direct publish, offline retry and focus return\n');
   await click('.sp-library [aria-label="打开 星环航线"]');
   await has('.sp-screen iframe:not([hidden])');
-  await delay(900);
-  const rect = await js(`(() => {
-    const {x,y,width,height} = document.querySelector('.sp-screen iframe').getBoundingClientRect();
-    return {x:Math.ceil(x), y:Math.ceil(y), width:Math.floor(width), height:Math.floor(height)};
-  })()`);
+  // The first frame of a cold DMG launch can still be the solid loading surface.
+  // Wait for the orange planet and blue sky of smokePreview before comparing thumbnails.
+  const capturePreview = async () => {
+    for (let i = 0; i < 40; i++) {
+      await delay(200);
+      const rect = await js(`(() => {
+        const {x,y,width,height} = document.querySelector('.sp-screen iframe').getBoundingClientRect();
+        return {x:Math.ceil(x), y:Math.ceil(y), width:Math.floor(width), height:Math.floor(height)};
+      })()`);
+      if (rect.width < 1 || rect.height < 1) continue;
+      const image = await window.webContents.capturePage(rect, { stayHidden: true });
+      if (image.isEmpty()) continue;
+      const pixels = image.resize({ width: 32, height: 16 }).toBitmap();
+      // NativeImage on the desktop targets uses BGRA pixels.
+      const sky = 4 * (8 * 32 + 6);
+      const planet = 4 * (8 * 32 + 21);
+      if (pixels[sky] > pixels[sky + 2] + 30 && pixels[planet + 2] > pixels[planet] + 30) return image;
+    }
+    throw new Error('未等到星环航线的试玩画面');
+  };
+  const scene = await capturePreview();
   const shots = join(projects.find(p => p.status === 'completed')!.root, 'artifacts/playtest/latest/screenshots');
   await mkdir(shots, {recursive:true});
-  const scene = await window.webContents.capturePage(rect, {stayHidden:true});
   const primary = join(shots, 'primary.png');
   await writeFile(primary, scene.toPNG());
   const {width, height} = scene.getSize();
@@ -263,9 +278,97 @@ export async function checkWorkspace(window: BrowserWindow, out: string, project
     await has('.sp-settings__advanced[aria-expanded="false"]');
     await has('.sp-settings__tools .sp-badge');
     await capture('settings');
+    await click('.sp-settings__nav button[data-section="models"]');
+    await click('.sp-model-form input[value="external"]');
+    await has('.sp-model-form input[value="deepseek"]:checked');
+    const setValue = async (selector: string, value: string) => {
+      await js(`(() => {
+        const node = ${element(selector)};
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(node, ${JSON.stringify(value)});
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+    };
+    await click('.sp-model-form input[value="qwen"]');
+    await click('.sp-model-form input[value="qwen-flash"]');
+    await has('.sp-model-form input[value="qwen-flash"]:checked');
+    await wait(element('.sp-model-row small') + '.textContent.includes("dashscope.aliyuncs.com")');
+    await wait(element('.sp-model-key button') + '.disabled');
+    await wait(element('.sp-model-actions .sp-button--primary') + '.disabled');
+    const [fullWidth, fullHeight] = window.getContentSize();
+    const [minWidth, minHeight] = window.getMinimumSize();
+    try {
+      for (const width of [fullWidth, minWidth]) {
+        if (width !== fullWidth) window.setContentSize(width, minHeight);
+        await wait('innerWidth === ' + width);
+        await wait(`[...document.querySelectorAll('.sp-model-form, .sp-model-form label, .sp-settings__page')]
+          .every(n => n.scrollWidth <= n.clientWidth + 1)`);
+        // Give the hidden window time to paint the selected tab at the new size.
+        await delay(400);
+        const rect = await js(`(() => {
+          const {x,y,width,height} = document.querySelector('.sp-settings').getBoundingClientRect();
+          return {x:Math.round(x), y:Math.round(y), width:Math.round(width), height:Math.round(height)};
+        })()`);
+        const shot = await window.webContents.capturePage(rect, { stayHidden: true });
+        await writeFile(join(out, theme + (width === fullWidth ? '-models.png' : '-models-narrow.png')), shot.toPNG());
+      }
+    } finally {
+      window.setContentSize(fullWidth, fullHeight);
+      await wait('innerWidth === ' + fullWidth);
+    }
+    await setValue('#sp-model-key', 'demo-only');
+    await click('.sp-model-form input[value="custom"]');
+    await wait(element('#sp-model-key') + '.value === ""');
+    await setValue('.sp-model-address input', 'https://example.com/v1');
+    await setValue('#sp-model-key', 'demo-only');
+    await click('.sp-model-key button');
+    await has('.sp-model-catalog select');
+    await wait(element('.sp-model-actions .sp-button--primary') + '.disabled');
+    await setValue('.sp-model-catalog input', 'MODEL-4');
+    await wait(element('.sp-model-catalog select') + '.options.length === 2');
+    await js(`(() => {
+      const select = document.querySelector('.sp-model-catalog select');
+      select.value = 'demo/model-4';
+      select.dispatchEvent(new Event('change', {bubbles:true}));
+    })()`);
+    await wait('!' + element('.sp-model-actions .sp-button--primary') + '.disabled');
+    await click('.sp-model-row .sp-model-link');
+    await wait(element('input[aria-label="模型名"]') + '.value === "demo/model-4"');
+    await setValue('.sp-model-address input', 'https://example.org/v1');
+    await wait(element('#sp-model-key') + '.value === "" && !' + element('.sp-model-catalog'));
+    await click('.sp-model-form input[value="builtin"]');
+    await wait('!' + element('.sp-model-providers'));
+    process.stdout.write('Model service · presets, catalog, search, manual entry and key isolation · ' + theme + '\n');
     await click('.sp-settings .modal-header button');
     await wait('!' + element('.sp-settings'));
   }
+  const demoRuntime = await js('window.playspell.bootstrap().then(state => state.runtime)');
+  broadcast('playspell:event:runtime', { ...demoRuntime, account: null, models: [] });
+  await has('.home-service-choices');
+  await click('.home-service-choices button:first-child');
+  await wait(element('.sp-settings .account-card button') + '.textContent.includes("登录 ChatGPT")');
+  await has('.sp-settings .environment-summary');
+  await wait(element('.sp-settings__version') + '.textContent.includes(' + JSON.stringify(BRAND.version) + ')');
+  await wait(element('.sp-settings .environment-summary strong') + '.textContent.includes("网页游戏") || '
+    + element('.sp-settings .environment-summary strong') + '.textContent.includes("环境已就绪") || '
+    + element('.sp-settings .environment-summary strong') + '.textContent.includes("环境可以运行")');
+  await click('.sp-settings .modal-header button');
+  await click('.home-service-choices button:last-child');
+  await has('.sp-model-form input[value="external"]:checked');
+  await click('.sp-settings .modal-header button');
+  broadcast('playspell:event:runtime', {
+    ...demoRuntime, account: { type: 'model-service' },
+    modelService: { provider: 'qwen', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-flash' },
+    capabilities: { ...demoRuntime.capabilities, imageGeneration: false, externalImageGeneration: false },
+  });
+  await wait(element('.home-engine-pill') + '.textContent.includes("图像")');
+  await click('.home-model-trigger');
+  await has('.sp-model-form input[value="qwen-flash"]:checked');
+  await click('.sp-model-notes .sp-model-link');
+  await has('.sp-settings__nav button[data-section="media"][aria-current="page"]');
+  await click('.sp-settings .modal-header button');
+  broadcast('playspell:event:runtime', demoRuntime);
+  await has('.home-model-trigger[aria-haspopup="menu"]');
+  process.stdout.write('First use · ChatGPT, API Key, model settings and image setup\n');
   await click('.home-idea-starters button');
   await wait(element('.home-project-path') + '.textContent.includes("水彩手绘风")');
   await click('.sp-home-launch-btn');

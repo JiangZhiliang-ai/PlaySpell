@@ -353,7 +353,7 @@ export class CodexAppServer extends EventEmitter {
 
   async startLogin(): Promise<LoginStartResult> {
     await this.start();
-    if (this.#bridge) throw new Error('请先切回 Codex 登录（内置）。');
+    if (this.#bridge) throw new Error('请先在「模型服务」切回内置 Codex。');
     return this.#request<LoginStartResult>('account/login/start', {
       type: 'chatgpt',
       useHostedLoginSuccessPage: true,
@@ -363,7 +363,7 @@ export class CodexAppServer extends EventEmitter {
 
   async logout(): Promise<RuntimeStatus> {
     await this.start();
-    if (this.#bridge) throw new Error('请先切回 Codex 登录（内置）。');
+    if (this.#bridge) throw new Error('请先在「模型服务」切回内置 Codex。');
     await this.#request<Record<string, never>>('account/logout');
     return this.refresh();
   }
@@ -568,7 +568,7 @@ export class CodexAppServer extends EventEmitter {
         clientInfo: {
           name: 'playspell_ai',
           title: `${BRAND.productName} Game Agent`,
-          version: '0.1.0',
+          version: BRAND.version,
         },
         capabilities: {
           experimentalApi: true,

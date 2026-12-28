@@ -28,7 +28,7 @@ export function AssetRequirement({
             : '游戏需要使用生成的图片'}
         </strong>
         {variant === 'full' ? (
-          <span>优先使用你配置的图像服务，否则使用 Codex 内置生图。图片生成并用到游戏中后，制作才能完成。</span>
+          <span>外部模型需要单独配置图像服务。使用内置模型时，未配置图像服务可用 Codex 生图。生成的图片用到游戏中后，制作才能完成。</span>
         ) : null}
       </span>
       <span className="asset-requirement-status" title={imageGenerationAvailable ? '图像服务可用' : '外部图像服务和内置生图均不可用'}>

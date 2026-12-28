@@ -1,4 +1,4 @@
-import { ArrowUp, ImagePlus, Play, Square } from 'lucide-react';
+import { ArrowUp, ChevronRight, ImagePlus, Play, Square } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import type {
@@ -28,6 +28,8 @@ interface ComposerProps {
   models: readonly ModelOption[];
   settings: AppSettings;
   imageGenerationAvailable: boolean;
+  modelAction?: { label: string; open: () => void };
+  onOpenImageSettings?: () => void;
   disabled?: boolean;
   onRun: (
     prompt: string,
@@ -69,6 +71,8 @@ export function Composer({
   models,
   settings,
   imageGenerationAvailable,
+  modelAction,
+  onOpenImageSettings,
   disabled = false,
   onRun,
   onStop,
@@ -268,7 +272,11 @@ export function Composer({
         </div>
         {fastDemo && <p className="sp-composer__state">下次制作采用精简方案，试玩后合并审查。</p>}
         {assetMessage && <p className="sp-composer__state" role="status">{assetMessage}</p>}
-        {!imageGenerationAvailable && <AssetRequirement variant="chip" imageGenerationAvailable={false} />}
+        {!imageGenerationAvailable && (onOpenImageSettings ? (
+          <button type="button" className="sp-button sp-composer__media" onClick={onOpenImageSettings}>
+            请先配置图像服务 <ChevronRight size={13} />
+          </button>
+        ) : !modelAction && <AssetRequirement variant="chip" imageGenerationAvailable={false} />)}
         <div className="sp-composer__toolbar">
           <button className="sp-button sp-composer__assets" type="button" aria-label="参考图与素材" disabled={disabled || running || importing}
             title={running ? '本轮制作结束后可导入素材' : '也可拖入 PNG、JPEG 或 WebP 图片'} onClick={() => void importAssets()}>
@@ -277,7 +285,12 @@ export function Composer({
           <DemoModeToggle checked={fastDemo} disabled={disabled} onChange={setFastDemo} />
           {approvalModePill ? <ApprovalModePill {...approvalModePill} /> : approvalPicker}
           <div className="sp-composer__controls">
-            <label title={activeModel?.description ?? '模型'}>
+            {modelAction ? (
+              <button className="sp-button sp-composer__service" type="button" disabled={running}
+                aria-haspopup="dialog" title={`${modelAction.label} · 模型服务`} onClick={modelAction.open}>
+                <span>{modelAction.label}</span><ChevronRight size={14} />
+              </button>
+            ) : <label title={activeModel?.description ?? '模型'}>
               <select
                 aria-label="模型"
                 value={activeModel?.model ?? ''}
@@ -291,8 +304,8 @@ export function Composer({
                   </option>
                 ))}
               </select>
-            </label>
-            {activeModel?.efforts.length !== 0 && <label>
+            </label>}
+            {!modelAction && activeModel?.efforts.length !== 0 && <label>
               <select
                 aria-label="推理强度"
                 value={effort}

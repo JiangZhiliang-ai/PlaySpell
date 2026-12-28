@@ -1,11 +1,11 @@
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { CodexAppServer } from './codexAppServer.js';
-import { providerConfig, startModelBridge, testModelService, toChatRequest } from './modelBridge.js';
+import { listServiceModels, providerConfig, startModelBridge, testModelService, toChatRequest } from './modelBridge.js';
 import { ModelServiceStore } from './modelServiceStore.js';
 import { MEDIA_DYNAMIC_TOOLS } from './mediaToolBroker.js';
 
@@ -19,8 +19,18 @@ async function directory() {
 }
 
 const apiKey = 'mock-sensitive-key-0123456789';
+async function mockEndpoint(handler: RequestListener) {
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  cleanup.push(() => { server.close(); server.closeAllConnections(); });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error();
+  return { provider: 'custom' as const, baseUrl: 'http://127.0.0.1:' + address.port + '/v1', apiKey };
+}
+
 async function mockService(reply: (body: any) => unknown) {
-  const server = createServer(async (req, res) => {
+  const service = await mockEndpoint(async (req, res) => {
     if (req.url !== '/v1/chat/completions' || req.headers.authorization !== 'Bearer ' + apiKey) {
       res.writeHead(401).end();
       return;
@@ -32,13 +42,59 @@ async function mockService(reply: (body: any) => unknown) {
     res.end(JSON.stringify({ choices: [{ message, finish_reason: message ? 'stop' : 'length' }],
       usage: { prompt_tokens: 100, completion_tokens: 3, total_tokens: 103 } }));
   });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  cleanup.push(() => { server.close(); server.closeAllConnections(); });
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error();
-  return { provider: 'custom' as const, baseUrl: 'http://127.0.0.1:' + address.port + '/v1', model: 'test-local', apiKey };
+  return { ...service, model: 'test-local' };
 }
+
+it('requests only the model list without a model or saved settings and returns unique, usable IDs', async () => {
+  const requests: string[] = [];
+  const service = await mockEndpoint((req, res) => {
+    requests.push(req.method + ' ' + req.url);
+    if (req.headers.authorization !== 'Bearer ' + apiKey) return res.writeHead(401).end();
+    const data = ['foo/chat:free', 'alpha-2.5', ' foo/chat:free ', 'bad id', apiKey, 'echo-' + apiKey,
+      '<html>', 'a'.repeat(161), '', null, 5].map(id => ({ id, other: apiKey }));
+    res.end(JSON.stringify({ data: [...data, null] }));
+  });
+  const store = new ModelServiceStore(join(await directory(), 'settings.json'), {
+    isAvailable: () => false, seal: () => '', open: () => '',
+  });
+  const input = store.resolveConnection({ ...service, baseUrl: service.baseUrl + '/' });
+  expect(await listServiceModels(input)).toEqual(['alpha-2.5', 'foo/chat:free']);
+  expect(requests).toEqual(['GET /v1/models']);
+  expect(store.current).toBeNull();
+});
+
+it('never follows redirects or exposes model-list errors, malformed replies or key echoes', async () => {
+  const requests: string[] = [];
+  const service = await mockEndpoint((req, res) => {
+    requests.push(req.url!);
+    if (requests.length === 1) return res.writeHead(302, { Location: '/other' }).end();
+    if (requests.length === 2) return res.writeHead(403).end(apiKey);
+    if (requests.length === 3) return res.end(apiKey);
+    res.end(JSON.stringify({ data: [{ id: apiKey }] }));
+  });
+  for (const hint of ['手动填写', '拒绝访问', '手动填写', '没有返回']) {
+    const error = await listServiceModels(service).catch(e => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toContain(hint);
+    expect(error.message).not.toContain(apiKey);
+  }
+  expect(requests).toEqual(Array(4).fill('/v1/models'));
+});
+
+it('caps streamed model lists and aborts stalled requests', async () => {
+  const service = await mockEndpoint((_req, res) => {
+    res.write(' '.repeat(4 * 1024 ** 2));
+    res.end(JSON.stringify({ data: [{ id: 'oversize' }] }));
+  });
+  await expect(listServiceModels(service)).rejects.toThrow('过大');
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+  try {
+    await expect(listServiceModels(service)).rejects.toThrow('超时');
+    expect(timeout).toHaveBeenCalledWith(10_000);
+  } finally {
+    timeout.mockRestore();
+  }
+});
 
 it('runs bundled Codex against local Chat Completions including host tool round trip without login', async () => {
   const calls: any[] = [];
@@ -142,6 +198,12 @@ it('only persists the sealed key, refuses cleartext fallback, and binds reuse to
   await reopened.init();
   expect(JSON.stringify(reopened.current)).not.toContain(apiKey);
   expect(reopened.resolve({ ...service, apiKey: '' })).toEqual(service);
+  const connection = { provider: service.provider, baseUrl: service.baseUrl, apiKey: '' };
+  expect(reopened.resolveConnection(connection)).toEqual({ ...connection, apiKey });
+  expect(() => reopened.resolveConnection({ ...connection, baseUrl: 'https://other.example' })).toThrow('填写 API Key');
+  expect(() => reopened.resolveConnection({ ...connection, provider: 'qwen' })).toThrow('自定义');
+  expect(() => reopened.resolveConnection({ ...connection, apiKey, baseUrl: 'http://example.com' })).toThrow('HTTPS');
+  expect(() => reopened.resolveConnection({ ...connection, apiKey, baseUrl: service.baseUrl + '/' + apiKey })).toThrow('密钥');
   expect(() => reopened.resolve({ ...service, baseUrl: 'https://other.example', apiKey: '' })).toThrow();
   expect(() => reopened.resolve({ ...service, baseUrl: 'http://example.com' })).toThrow();
   expect(() => reopened.resolve({ ...service, baseUrl: 'https://example.org?key=' + apiKey })).toThrow();

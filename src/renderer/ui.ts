@@ -26,11 +26,11 @@ export const EVENT_KIND_LABELS: Record<AgentEventKind, string> = {
 
 export function runtimeLabel(runtime: RuntimeStatus): string {
   if (runtime.state === 'ready') {
-    return runtime.account ? `${runtime.account.email ?? 'Codex 账号'} · 已就绪` : 'Codex 已就绪 · 未登录';
+    return runtime.account ? `${runtime.modelService?.model ?? runtime.account.email ?? 'ChatGPT'} · 已就绪` : '登录 ChatGPT 或使用 API Key';
   }
-  if (runtime.state === 'starting') return 'Codex 正在启动';
-  if (runtime.state === 'error') return runtime.error ?? 'Codex 启动失败';
-  return 'Codex 尚未启动';
+  if (runtime.state === 'starting') return '创作引擎正在启动';
+  if (runtime.state === 'error') return runtime.error ?? '创作引擎启动失败';
+  return '创作引擎尚未启动';
 }
 
 export function stageProgress(stage: PipelineStage): number {

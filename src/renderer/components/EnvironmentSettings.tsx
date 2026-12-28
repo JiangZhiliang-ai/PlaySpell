@@ -14,7 +14,7 @@ import {
   SquareTerminal,
   type LucideIcon,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type {
   EnvironmentStatusSnapshot,
@@ -391,6 +391,16 @@ export function environmentSummary(
       detail: '请展开下方检查结果并按提示处理。',
     };
   }
+  if (!snapshot.canCreateGodotProjects || !snapshot.exportTemplates.targets.web) {
+    return {
+      tone: 'attention',
+      code: 'ENV / WEB',
+      title: '网页游戏的运行环境已就绪',
+      detail: snapshot.canCreateGodotProjects
+        ? '制作 Godot 游戏还需安装匹配的网页导出模板。'
+        : '制作网页游戏无需 Godot。要用 Godot 时，再配置引擎和导出模板。',
+    };
+  }
   return {
     tone: 'attention',
     code: 'ENV / ATTENTION',
@@ -400,9 +410,7 @@ export function environmentSummary(
 }
 
 function environmentRefreshMessage(snapshot: EnvironmentStatusSnapshot): string {
-  if (snapshot.state === 'ready') return '环境检查完成：所有生产工具已就绪。';
-  if (snapshot.state === 'blocked') return '环境检查完成：存在会阻止游戏生产的问题。';
-  return '环境检查完成：部分能力仍需配置。';
+  return '环境检查完成。' + environmentSummary(snapshot).title + '。';
 }
 
 function toolStateTone(state: EnvironmentToolStatus['state']): EnvironmentTone {

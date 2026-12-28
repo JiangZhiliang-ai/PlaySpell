@@ -55,9 +55,9 @@ import {
 import { AssetStore } from './assetStore.js';
 import { AssetPlanStore } from './assetPlanStore.js';
 import { ApprovalBroker } from './approvalBroker.js';
-import type { ModelServiceInput } from '../shared/modelService.js';
+import type { ModelServiceConnection, ModelServiceInput } from '../shared/modelService.js';
 import { ModelServiceStore } from './modelServiceStore.js';
-import { testModelService } from './modelBridge.js';
+import { listServiceModels, testModelService } from './modelBridge.js';
 import { CodexAppServer } from './codexAppServer.js';
 import { DesignCardStore } from './designCardStore.js';
 import { DESIGN_CARD_FIELDS, DESIGN_CARD_KEYS, type DesignCardDecision } from '../shared/designCard.js';
@@ -680,7 +680,7 @@ async function startProject(input: RunProjectInput) {
       }
     }
     const status = await runtime.start();
-    if (!status.account) throw new Error('请先登录 ChatGPT，再启动游戏 Agent');
+    if (!status.account) throw new Error('请先登录 ChatGPT，或到「设置 → 模型服务」接入外部 API。');
     const settings = await projectStore.getSettings();
     const requested = input.model ?? project.model ?? settings.defaultModel;
     const model = status.models.some(item => item.model === requested) ? requested : defaultModel(status.models);
@@ -692,7 +692,9 @@ async function startProject(input: RunProjectInput) {
     );
     const imageGenerationSkill = await resolveImageGenerationSkill();
     if (!imageProvider && (!status.capabilities.imageGeneration || !imageGenerationSkill)) {
-      throw new Error('没有可用的图像 API，当前 Codex 运行时也没有 ImageGen 能力；请先在设置中配置图像 API 或修复 Codex ImageGen');
+      throw new Error(modelServices.current
+        ? '使用外部模型做游戏还需要图像 API。请到「设置 → 图像与声音服务」配置。'
+        : '没有可用的图像服务。请到「设置 → 图像与声音服务」配置图像 API，或检查 Codex 生图权限。');
     }
     const [imageGenerationRequirement, audioGenerationRequirement, promptAdditions] = await Promise.all([
       resolveHostImageGenerationRequirement(project),
@@ -772,6 +774,15 @@ function bindIpc(): void {
     };
   });
 
+  handle('playspell:model-service:list', async (_event, input: ModelServiceConnection) => {
+    if (smokeCapture) {
+      if (input.provider === 'custom' && input.baseUrl === 'https://example.com/v1' && input.apiKey === 'demo-only') {
+        return Array.from({ length: 8 }, (_, i) => 'demo/model-' + i);
+      }
+      throw new Error('界面检查期间不能连接外部服务。');
+    }
+    return listServiceModels(modelServices.resolveConnection(input));
+  });
   handle('playspell:model-service:test', async (_event, input: ModelServiceInput) => {
     if (smokeCapture) throw new Error('界面检查期间不能连接外部服务。');
     await testModelService(modelServices.resolve(input));
@@ -1563,7 +1574,7 @@ async function environmentStatusSnapshot(): Promise<EnvironmentStatusSnapshot> {
   const canCreateGodotProjects = tools.every((tool) => tool.state === 'ready')
     && godot.canCreateProjects;
   const canExportGodotProjects = canCreateGodotProjects && godot.canExportProjects;
-  const state: EnvironmentStatusSnapshot['state'] = !canCreateGodotProjects
+  const state: EnvironmentStatusSnapshot['state'] = codexTool.state !== 'ready' || nodeTool.state !== 'ready'
     ? 'blocked'
     : !canExportGodotProjects || godot.exportTemplates.issues.length > 0
       ? 'attention'

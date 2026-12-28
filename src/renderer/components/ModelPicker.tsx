@@ -22,6 +22,8 @@ interface ModelPickerProps {
   defaultModel?: string | null;
   defaultEffort?: string | null;
   disabled?: boolean;
+  externalModel?: string;
+  onOpenServices: () => void;
   onChange: (model: string) => void;
   onEffortChange: (effort: string) => void;
 }
@@ -48,6 +50,8 @@ export function ModelPicker({
   defaultModel = null,
   defaultEffort = null,
   disabled = false,
+  externalModel,
+  onOpenServices,
   onChange,
   onEffortChange,
 }: ModelPickerProps) {
@@ -177,6 +181,18 @@ export function ModelPicker({
     });
   }
 
+  if (externalModel || !activeModel) {
+    return (
+      <button className="home-model-trigger" type="button" disabled={disabled}
+        title={externalModel ? `${externalModel} · 更换模型服务` : '选择模型服务'}
+        aria-haspopup="dialog" onClick={onOpenServices}>
+        <Zap size={14} />
+        <strong>{externalModel ?? '选择模型服务'}</strong>
+        <ChevronRight size={13} />
+      </button>
+    );
+  }
+
   return (
     <div className="home-model-picker" ref={rootRef} onKeyDown={handleKeyDown}>
       <button
@@ -187,12 +203,12 @@ export function ModelPicker({
         aria-label="切换模型与推理强度"
         aria-haspopup="menu"
         aria-expanded={open}
-        title={activeModel?.description ?? '登录后读取模型'}
+        title={activeModel.description}
         onClick={toggleMenu}
         onKeyDown={handleTriggerKeyDown}
       >
         <Zap size={14} />
-        <strong>{activeModel?.displayName ?? '登录后读取模型'}</strong>
+        <strong>{activeModel.displayName}</strong>
         {activeModel && activeEffort ? <em>{effortDisplayLabel(activeEffort)}</em> : null}
         <ChevronDown className={open ? 'is-open' : ''} size={13} />
       </button>
@@ -275,6 +291,13 @@ export function ModelPicker({
           </div>}
 
           <div className="home-model-divider" role="separator" />
+
+          <button className="home-model-row" type="button" role="menuitem" aria-haspopup="dialog"
+            onClick={() => { closeMenu(false); onOpenServices(); }}>
+            <span>使用其他模型服务</span>
+            <small>API Key</small>
+            <ChevronRight size={14} />
+          </button>
 
           <button
             className="home-model-row home-model-reset"

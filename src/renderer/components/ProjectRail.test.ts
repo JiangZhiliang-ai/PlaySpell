@@ -124,6 +124,9 @@ describe('ProjectRail & ProjectIcon', () => {
     }));
 
     expect(markup).toContain('mode-dashboard is-collapsed');
+    expect(markup).toContain('选择模型服务');
+    expect(markup).toContain('ChatGPT 或 API Key');
+    expect(markup).not.toContain('runtime-dot state-ready');
     expect(markup).toContain('aria-label="展开首页侧栏"');
     expect(markup).not.toContain('class="rail-collapse"');
     expect(markup).toContain(`src="${BRAND_MARK_URL}"`);

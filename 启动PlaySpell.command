@@ -18,5 +18,5 @@ if ! npm run build >"$LOG" 2>&1; then
   read -r -p "按回车关闭"
   exit 1
 fi
-echo "首次使用请在「设置 → 账户与运行环境」登录。关闭这个窗口即可退出。"
+echo "首次使用可登录 ChatGPT，或在「设置 → 模型服务」接入外部 API。关闭这个窗口即可退出。"
 exec node scripts/desktop-runtime.mjs .

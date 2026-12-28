@@ -1,25 +1,119 @@
-.sp-model-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-space-2);
-  margin-block: var(--sp-space-2);
+.sp-model-service {
+  container-type: inline-size;
 }
-.sp-model-fields label {
+.sp-model-service .settings-page-heading {
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-space-3);
+  gap: var(--sp-space-2);
+}
+.sp-model-service .settings-page-heading :is(h3, p) { margin: 0; }
+.sp-settings .sp-model-service .settings-page-heading p { font-size: var(--sp-text-ui); }
+.sp-model-form {
   display: grid;
-  gap: var(--sp-space-1);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: none;
   min-width: 0;
   font-size: var(--sp-text-ui);
 }
-.sp-model-fields label:nth-child(n+3) { grid-column: 1 / -1; }
-.sp-model-fields .sp-input { min-width: 0; width: 100%; }
-.sp-model-fields input:read-only { color: var(--sp-text-secondary); }
-.sp-model-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-space-2);
-  margin-top: var(--sp-space-2);
+.sp-model-form .sp-settings__choices label { padding: 10px; font-weight: 600; }
+.sp-model-form .sp-settings__choices input { margin: 4px 0 0; }
+.sp-model-form small, .sp-model-notes p {
+  margin: 0;
+  font-size: var(--sp-text-caption);
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--sp-text-secondary);
 }
-.sp-model-actions:empty { display: none; }
-.sp-model-service .settings-page-heading { padding-bottom: var(--sp-space-2); }
-.sp-model-service .sp-settings__group { margin-top: var(--sp-space-2); }
-.sp-model-service .sp-settings__group p { margin-block: var(--sp-space-1); }
+.sp-model-form .sp-input { min-width: 0; width: 100%; }
+.sp-model-block, .sp-model-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.sp-model-block > label, .sp-model-row strong { font-weight: 600; }
+.sp-model-row, .sp-model-actions, .sp-model-presets {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sp-model-row small { min-width: 0; }
+.sp-model-row .sp-model-link { margin-left: auto; }
+.sp-model-providers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sp-model-form :is(.sp-model-providers, .sp-model-presets) label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 5px 8px;
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sp-model-form :is(.sp-model-providers, .sp-model-presets) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.sp-model-form :is(.sp-model-providers, .sp-model-presets) label:hover { background: var(--sp-surface-hover); }
+.sp-model-form :is(.sp-model-providers, .sp-model-presets) label:has(:checked) {
+  color: var(--sp-indigo);
+  border-color: currentColor;
+  background: var(--sp-indigo-soft);
+  font-weight: 600;
+}
+.sp-model-form label:has(input[type="radio"]:focus-visible), .sp-model-link:focus-visible {
+  outline: 2px solid var(--sp-indigo);
+  outline-offset: 2px;
+}
+.sp-model-link {
+  background: none;
+  color: var(--sp-indigo);
+  font: inherit;
+  font-weight: 500;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.sp-model-link:hover { text-decoration: underline; }
+.sp-model-key, .sp-model-catalog:has(input) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.sp-model-catalog:has(input) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.sp-model-notes {
+  padding: 10px 12px;
+  background: var(--sp-bg-canvas);
+  border-radius: var(--sp-radius-control);
+}
+.sp-model-notes p + p { margin-top: 4px; }
+.sp-model-actions { justify-content: flex-end; }
+.sp-model-actions small { margin-inline-end: auto; }
+@container (min-width: 465px) and (max-width: 545px) {
+  .sp-model-form { gap: 10px; margin-top: 10px; }
+  .sp-model-form .sp-settings__choices { grid-template-columns: 2fr 3fr; }
+  .sp-model-form :is(.sp-model-providers, .sp-model-presets) label { padding-inline: 3px; }
+}
+@container (max-width: 464px) {
+  .sp-model-providers { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .sp-model-form .sp-settings__choices, .sp-model-catalog:has(input) { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 340px) {
+  .sp-model-key { grid-template-columns: minmax(0, 1fr); }
+}

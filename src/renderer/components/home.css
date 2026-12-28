@@ -623,6 +623,19 @@
   color: var(--sp-playable);
 }
 
+.home-dashboard.sp-home .home-service-choices {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-space-1);
+  color: var(--sp-text-secondary);
+  font-size: var(--sp-text-caption);
+}
+.home-dashboard.sp-home .home-service-choices button {
+  padding-inline: var(--sp-space-2);
+  color: var(--sp-indigo);
+  background: var(--sp-indigo-soft);
+}
+
 .home-dashboard.sp-home .home-model-trigger {
   min-height: 34px;
   height: 34px;

@@ -1,4 +1,4 @@
-import type { ModelService, ModelServiceInput } from './modelService.js';
+import type { ModelService, ModelServiceConnection, ModelServiceInput } from './modelService.js';
 import type { DesignCard, DesignCardDecision, PendingDesignCard } from './designCard.js';
 
 export type PipelineStage =
@@ -516,6 +516,7 @@ export interface PlaySpellApi {
   bootstrap(): Promise<BootstrapPayload>;
   saveModelService(input: ModelServiceInput | null): Promise<RuntimeStatus>;
   testModelService(input: ModelServiceInput): Promise<void>;
+  listServiceModels(input: ModelServiceConnection): Promise<string[]>;
   refreshRuntime(): Promise<RuntimeStatus>;
   startLogin(): Promise<LoginStartResult>;
   logout(): Promise<RuntimeStatus>;

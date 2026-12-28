@@ -8,7 +8,9 @@
 
 > 这座断桥我跳了三次都没过去。桥就这样留着，让我在空中冲刺一次吧。
 
-**[下载 Mac 版（M 系列芯片）](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**　[安装方法](#安装) · [看 8 款游戏](#游戏作品展示) · [所有版本](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
+**[下载 Mac 版 v0.2.0（M 系列芯片）](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.2.0/PlaySpell-0.2.0-arm64.dmg)**　[安装方法](#安装) · [看 8 款游戏](#游戏作品展示) · [所有版本](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
+
+可以用 ChatGPT 登录，也可以[接入自己的模型 API](docs/USER-GUIDE.md#用自己的模型服务)（实验性，真实模型未实测）。做好游戏，点「分享试玩」就能把链接发给朋友。
 
 ![逐光之跃的空中冲刺、地下封锁的走廊交火和最后防线的基地防守](assets/demo.gif)
 
@@ -18,13 +20,11 @@
 
 在 Mac 左上角点苹果菜单，选「关于本机」。如果芯片是 M1、M2、M3、M4 等 M 系列，就用下面的安装包。2020 年底以后买的大多数 Mac 都是这一类。
 
-1. **[下载 Mac 版 PlaySpell](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**。
+1. **[下载 Mac 版 PlaySpell](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.2.0/PlaySpell-0.2.0-arm64.dmg)**。
 2. 打开下载的文件，把 PlaySpell 拖进「应用程序」。
-3. 首次打开：在 Finder 中右键 PlaySpell → 打开 → 再点打开
+3. 从「应用程序」打开 PlaySpell，按下面的步骤[选择模型服务](#做第一款游戏)。
 
-用 Intel Mac 可以试试[从源码运行](#从源码运行)。目前还没有 Windows 或 Linux 安装包。
-
-上面的安装包是 v0.1.0。要使用「分享试玩」「保存到」「类型」和「模型服务」，请[从当前源码运行](#从源码运行)。
+这版应用尚未用 Apple Developer ID 签名，也未经过 Apple 公证，首次打开时 macOS 可能会提示无法验证开发者。用 Intel Mac 可以试试[从源码运行](#从源码运行)。目前还没有 Windows 或 Linux 安装包。
 
 ## 游戏作品展示
 
@@ -41,9 +41,10 @@
 
 ## 做第一款游戏
 
-先到「设置 → 账户与运行环境」点「登录」。在浏览器里登录 ChatGPT，回到游诀点「刷新」。
+第一次打开游诀，在首页选一种方式，也可以从「设置 → 账户与运行环境」进入。
 
-默认用 Codex 写游戏。走这条路需要能用 Codex 的账户和画图功能，也可以[接入自己的图像服务](docs/QUICKSTART.md#登录并检查画图功能)。从当前源码运行时，还可以[试用自己的模型服务](docs/USER-GUIDE.md#用自己的模型服务)。
+- **登录 ChatGPT**。默认用内置 Codex。在账户页点「登录 ChatGPT」，用有 Codex 权限的账户登录，回来点「刷新」。画图可以用内置功能，也可以[接自己的图像服务](docs/QUICKSTART.md#检查画图功能)。
+- **使用 API Key**。无需登录 ChatGPT。在「模型服务」选服务商、填密钥，再选支持工具调用的模型。可以点「获取模型」或手动填写模型名。点「保存并使用」后，到「图像与声音服务」另配图像 API。[外部 API 配置步骤](docs/USER-GUIDE.md#用自己的模型服务)（实验性，真实模型未实测）
 
 回到首页，把这句话贴进输入框，点「开始做游戏」。
 
@@ -61,24 +62,22 @@
 | 先玩一局试试手感 | 在首页勾选「快速出样」，游诀会直接按方案开做。 |
 | 选游戏存在哪儿 | 点首页的「保存到」选空文件夹。作品库里点路径就能在访达打开。 |
 | 选网页游戏或 Godot | 点首页的「类型」。选「自动」时，轻量游戏直接开做，较复杂的游戏会优先用 Godot。 |
-| 接自己的模型服务 | 打开「设置 → 模型服务」。可用内置 Codex，也可配置国内模型或自定义服务。外部模型接入是实验性功能，真实服务未实测。 |
+| 接自己的模型服务 | 在「设置 → 模型服务」选服务商和模型。「测试连接」只检查文字回复。外部模型接入是实验性功能，真实模型未实测。 |
 | 换掉不顺手的按键 | 设计卡出现时点「微调方案」，改好操作再开始。 |
 | 看游戏做到哪儿了 | 工作台左边会显示当前步骤。输入框旁边能选哪些操作需要你同意。 |
 | 检查按键有没有反应 | 打开「可玩性体检」，看游诀试了哪个动作、画面有没有变化。 |
 | 继续改昨天的游戏 | 在「我的作品库」里点封面，接着上次的对话说。 |
-| 发给朋友试玩 | 在作品库点「分享试玩」，游诀会自动发布并复制公开链接。朋友用浏览器打开就能玩，链接默认有效 24 小时。 |
+| 发给朋友试玩 | 在作品库点「分享试玩」，游诀会把游戏的浏览器版本发布到 here.now，并复制公开链接。朋友打开就能玩，链接默认有效 24 小时。 |
 
 [查看全部功能](docs/FEATURES.md) · [换个点子，试试这 9 句话](docs/EXAMPLES.md)
 
 ## 工作台长什么样
 
-| 创作首页 | 制作进度 |
+| 制作进度 | 试玩 |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/home-dark.png"><img src="assets/screens/home.png" alt="创作首页"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="制作横版游戏"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="制作横版游戏"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="试玩逐光之跃"></picture> |
 
-| 作品库 | 试玩 | 设置 |
-| --- | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/library-dark.png"><img src="assets/screens/library.png" alt="我的作品库"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="试玩逐光之跃"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/settings-dark.png"><img src="assets/screens/settings.png" alt="创作偏好"></picture> |
+![设置里的模型服务，可以选内置 Codex 或外部 API](assets/guide/model-service.png)
 
 ## 一图看懂流程
 
@@ -92,7 +91,7 @@
 
 1. 安装 [Node.js](https://nodejs.org/en/download) 22.12 或更高版本。它负责运行程序，随附的 npm 负责下载需要的工具，请用 npm 10 或更高版本。
 2. [下载项目文件](https://github.com/JiangZhiliang-ai/PlaySpell/archive/refs/heads/main.zip)，解压后打开文件夹。
-3. 双击文件夹里的 `启动PlaySpell.command`。第一次会先下载需要的工具，等游诀窗口打开再登录。
+3. 双击文件夹里的 `启动PlaySpell.command`。第一次会先下载需要的工具，窗口打开后[选择模型服务](#做第一款游戏)。
 
 习惯用终端的话，进入放着 `package.json` 的文件夹，运行下面两行就行。
 

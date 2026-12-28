@@ -249,12 +249,12 @@ export function App() {
       return false;
     }
     if (runtime.state !== 'ready') {
-      setError('创作引擎还未就绪，请先检查运行环境或登录。');
+      setError('创作引擎还未就绪，请先检查运行环境。');
       openSettings();
       return false;
     }
     if (!runtime.account) {
-      setError('请先登录 ChatGPT，再开始制作游戏。');
+      setError('请先登录 ChatGPT 或使用自己的 API Key 接入模型。');
       openSettings();
       return false;
     }
@@ -540,6 +540,13 @@ export function App() {
                   shortcutEnabled={!focusMode && !showSettings && !request && !deleteTarget && !renameTarget}/>}
                 focusOnMount={editing} replacement={replacement}
                 project={selected} models={runtime.models} settings={settings}
+                modelAction={runtime.modelService
+                  ? { label: runtime.modelService.model, open: () => openSettings('models') }
+                  : !runtime.account
+                    ? { label: runtime.state === 'ready' ? '登录 ChatGPT 或使用 API Key' : '检查创作引擎',
+                        open: () => openSettings('account') }
+                    : undefined}
+                onOpenImageSettings={runtime.account ? () => openSettings('media') : undefined}
                 imageGenerationAvailable={imageGenerationAvailable} disabled={studioDisabled}
                 onRun={runProject} onStop={stopProject}/>
             </section>

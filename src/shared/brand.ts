@@ -6,6 +6,7 @@ const description = `${englishFullName} turns a single sentence into a playable 
 
 export const BRAND = {
   productName,
+  version: '0.2.0',
   chineseName,
   englishFullName,
   slogan,

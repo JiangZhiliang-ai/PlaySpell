@@ -45,6 +45,7 @@ const api: PlaySpellApi = {
   bootstrap: () => ipcRenderer.invoke('playspell:bootstrap') as Promise<BootstrapPayload>,
   saveModelService: input => ipcRenderer.invoke('playspell:model-service:save', input) as Promise<RuntimeStatus>,
   testModelService: input => ipcRenderer.invoke('playspell:model-service:test', input) as Promise<void>,
+  listServiceModels: input => ipcRenderer.invoke('playspell:model-service:list', input) as Promise<string[]>,
   refreshRuntime: () => ipcRenderer.invoke('playspell:runtime:refresh') as Promise<RuntimeStatus>,
   startLogin: () => ipcRenderer.invoke('playspell:runtime:login') as Promise<LoginStartResult>,
   logout: () => ipcRenderer.invoke('playspell:runtime:logout') as Promise<RuntimeStatus>,

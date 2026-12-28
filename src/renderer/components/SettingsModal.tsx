@@ -17,7 +17,7 @@ import {
 } from './SettingsExtensions';
 import './settings.css';
 
-export type SettingsSection = 'account' | 'environment' | 'media' | 'defaults' | 'skills' | 'mcp' | 'prompts' | 'appearance';
+export type SettingsSection = 'account' | 'environment' | 'models' | 'external' | 'media' | 'defaults' | 'skills' | 'mcp' | 'prompts' | 'appearance';
 
 interface SettingsModalProps {
   value: AppSettings;
@@ -54,7 +54,8 @@ function resolvePage(section: SettingsSection): Page {
   switch (section) {
     case 'skills': case 'mcp': return 'extensions';
     case 'defaults': case 'appearance': return 'defaults';
-    case 'media': case 'prompts': return section;
+    case 'external': return 'models';
+    case 'models': case 'media': case 'prompts': return section;
     default: return 'account';
   }
 }
@@ -63,6 +64,7 @@ export function SettingsModal({
   value, runtime, initialSection = 'account', onClose, onSaved, onRuntime,
 }: SettingsModalProps) {
   const [page, setPage] = useState(() => resolvePage(initialSection));
+  const [startExternal, setStartExternal] = useState(initialSection === 'external');
   const [advanced, setAdvanced] = useState(() => page === 'extensions' || page === 'prompts');
   const [draft, setDraft] = useState<Partial<Preferences>>({});
   const [busy, setBusy] = useState(false);
@@ -115,9 +117,10 @@ export function SettingsModal({
     return !promptBusy && (!promptDirty || window.confirm('提示词有未保存更改，确定放弃这些更改？'));
   }
 
-  function changePage(next: Page) {
+  function changePage(next: Page, showExternal = false) {
     if (next === page || !canLeave()) return;
     setPromptDirty(false);
+    setStartExternal(showExternal);
     setPage(next);
     setMessage('');
   }
@@ -157,12 +160,14 @@ export function SettingsModal({
             <ChevronDown size={15} aria-hidden="true" /> 高级 / 开发者
           </button>
           <div id="sp-settings-advanced" hidden={!advanced}>{ADVANCED.map(navButton)}</div>
+          <small className="sp-settings__version">{BRAND.productName} v{BRAND.version}</small>
         </nav>
 
-        <div className="sp-settings__page">
+        <div className="sp-settings__page" key={page}>
           {page === 'account' && (
             <>
               <AccountSettings runtime={runtime} login={login} busy={busy}
+                onOpenModels={() => changePage('models', true)}
                 onRefresh={() => void run(async () => {
                   onRuntime(await window.playspell.refreshRuntime());
                   setMessage('创作引擎状态已刷新。');
@@ -182,7 +187,8 @@ export function SettingsModal({
           )}
 
           {page === 'models' && (
-            <ModelServiceSettings runtime={runtime} busy={busy} run={run} onRuntime={onRuntime} onMessage={setMessage} />
+            <ModelServiceSettings runtime={runtime} busy={busy} run={run} onRuntime={onRuntime} onMessage={setMessage}
+              startExternal={startExternal} onAccount={() => changePage('account')} onMedia={() => changePage('media')} />
           )}
 
           {page === 'media' && <MediaApiSettings controller={extensions} externalModel={Boolean(runtime.modelService)} />}
@@ -304,6 +310,7 @@ function AccountSettings({
   runtime,
   login,
   busy,
+  onOpenModels,
   onRefresh,
   onLogin,
   onLogout,
@@ -311,6 +318,7 @@ function AccountSettings({
   runtime: RuntimeStatus;
   login: LoginStartResult | null;
   busy: boolean;
+  onOpenModels: () => void;
   onRefresh: () => void;
   onLogin: () => void;
   onLogout: () => void;
@@ -319,8 +327,8 @@ function AccountSettings({
     <section>
       <SettingsHeading
         title="账户与运行环境"
-        description={runtime.modelService ? '已选择外部模型。要用 ChatGPT，请在「模型服务」切回内置服务。'
-          : `登录 ChatGPT 后即可在 ${BRAND.about.title} 中创作，也可以选择「模型服务」使用自己的 API Key。`}
+        description={runtime.modelService ? `${BRAND.about.title} 正在使用外部模型。要用 ChatGPT，请先在「模型服务」切回内置服务。`
+          : `在 ${BRAND.about.title} 中创作，可以登录支持 Codex 的 ChatGPT 账户，也可以使用自己的 API Key。`}
         action={
           <button className="secondary-button compact" type="button" disabled={busy} onClick={onRefresh}>
             <RefreshCw size={13} className={busy ? 'spin' : ''} /> 刷新
@@ -328,11 +336,11 @@ function AccountSettings({
         }
       />
 
-      {runtime.modelService ? <p className="sp-settings__notice">当前模型 · {runtime.modelService.model}（实验性）</p> : <div className="account-card">
+      {!runtime.modelService && <div className="account-card">
         <BrandMark size={44} label={BRAND.about.title} />
         <div className="account-copy">
           <span>ChatGPT 账户</span>
-          <strong>{runtime.account?.email ?? '尚未登录'}</strong>
+          <strong>{runtime.account ? runtime.account.email ?? 'ChatGPT' : '尚未登录'}</strong>
           <small>{runtime.account ? '已登录' : '在浏览器中登录'}</small>
         </div>
         {runtime.account ? (
@@ -341,10 +349,21 @@ function AccountSettings({
           </button>
         ) : (
           <button className="primary-button compact" type="button" disabled={busy} onClick={onLogin}>
-            <LogIn size={13} /> 登录
+            <LogIn size={13} /> 登录 ChatGPT
           </button>
         )}
       </div>}
+      <div className="account-card">
+        <span className="sp-settings__key-icon"><KeyRound size={22} aria-hidden="true" /></span>
+        <div className="account-copy">
+          <span>外部模型 · 实验性</span>
+          <strong title={runtime.modelService?.model}>{runtime.modelService?.model ?? '选择服务商和模型'}</strong>
+          <small>无需登录 ChatGPT，需另配图像服务。真实模型未实测。</small>
+        </div>
+        <button className="secondary-button compact" type="button" disabled={busy} onClick={onOpenModels}>
+          {runtime.modelService ? '更换模型服务' : '使用 API Key'}
+        </button>
+      </div>
 
       {runtime.state !== 'ready' && (
         <p className="sp-settings__notice" role="status">
@@ -352,7 +371,7 @@ function AccountSettings({
         </p>
       )}
       {runtime.error && <details><summary>查看引擎错误详情</summary><p>{runtime.error}</p></details>}
-      {login && !runtime.modelService ? (
+      {login && !runtime.modelService && !runtime.account ? (
         <div className="login-instructions">
           <Monitor size={17} />
           <div>

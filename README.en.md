@@ -8,7 +8,9 @@ Tell PlaySpell what you want to play. It builds a game on your Mac. Play a round
 
 > I’ve missed that jump three times. Can I have a midair dash so I can clear it?
 
-**[Download PlaySpell for Mac (M-series chips)](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**　[Installation](#install-on-a-mac) · [Eight games to explore](#game-gallery) · [All releases](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
+**[Download PlaySpell v0.2.0 for Mac (M-series chips)](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.2.0/PlaySpell-0.2.0-arm64.dmg)**　[Installation](#install-on-a-mac) · [Eight games to explore](#game-gallery) · [All releases](https://github.com/JiangZhiliang-ai/PlaySpell/releases)
+
+Sign in with ChatGPT or [use your own model API](#make-your-first-game). External model support is experimental and untested with live providers. Once your game is ready, click **分享试玩** to get a link for friends.
 
 ![A midair dash, a firefight in a corridor and a last stand at the base](assets/demo.gif)
 
@@ -18,13 +20,11 @@ Tell PlaySpell what you want to play. It builds a game on your Mac. Play a round
 
 Choose **About This Mac** from the Apple menu. If you see an M-series chip such as M1, M2, M3 or M4, use the installer below. That covers most Macs sold since late 2020.
 
-1. **[Download PlaySpell for Mac](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.1.0/PlaySpell-0.1.0-arm64.dmg)**.
+1. **[Download PlaySpell for Mac](https://github.com/JiangZhiliang-ai/PlaySpell/releases/download/v0.2.0/PlaySpell-0.2.0-arm64.dmg)**.
 2. Open the file and drag PlaySpell into **Applications**.
-3. The first time you run it, right-click PlaySpell in Finder, choose **Open**, then click **Open** again.
+3. Open PlaySpell from **Applications** and [choose a model service](#make-your-first-game).
 
-On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer yet.
-
-The installer above is v0.1.0. To share a playable link, choose where to save a game, pick an engine, or configure a model service, [run from the current source](#run-from-source).
+This build has no Apple Developer ID signature or Apple notarization. macOS may warn that it cannot verify the developer on first launch. On an Intel Mac, try [running from source](#run-from-source). There’s no Windows or Linux installer yet.
 
 ## Game gallery
 
@@ -41,9 +41,10 @@ Here are eight games made with PlaySpell. Click any screenshot to zoom in or [lo
 
 ## Make your first game
 
-PlaySpell uses Codex to write your game. You’ll need a ChatGPT account with Codex access. For artwork, you can use the image tool that comes with Codex or [connect your own image service](docs/QUICKSTART.md#登录并检查画图功能).
+When you first open PlaySpell, choose one of the two options on the home screen. You can also find them in **设置 → 账户与运行环境**.
 
-In **Settings → Account & Runtime** (设置 → 账户与运行环境), click **Sign in** (登录). Sign in to ChatGPT in your browser, then return to PlaySpell and click **Refresh** (刷新).
+- **登录 ChatGPT (default).** Click **登录 ChatGPT** in the account panel. Sign in with a ChatGPT account that has Codex access, then return to PlaySpell and click **刷新**. Use the built-in image tool if available, or [connect an image service](docs/QUICKSTART.md#检查画图功能).
+- **使用 API Key (your own API key).** No ChatGPT sign-in is required. Choose a provider and enter your API key. Pick a model that supports tool calls from the presets, fetch a list with **获取模型**, or enter a model ID manually. **测试连接** only checks for a text reply. Click **保存并使用**, then configure an image API separately under **图像与声音服务**. External models are experimental and have not been tested with live providers.
 
 Paste this into the box on the home screen and click **开始做游戏** to start.
 
@@ -61,7 +62,7 @@ Your games stay on your Mac. When you create or edit a game, PlaySpell shares yo
 | Get a feel for the game | Check **快速出样** to start building without stopping to review the design. |
 | Choose where to save | Click **保存到** on the home screen to choose an empty folder. The library shows the saved path. |
 | Choose a game engine | Under **类型**, choose Auto, Web, or Godot. Auto starts lightweight games on the web and recommends Godot for more complex games. |
-| Use your own model service | Open **设置 → 模型服务**. The built-in option uses Codex. External providers are experimental and have only been tested with simulated services. |
+| Use your own model service | Open **设置 → 模型服务** to choose a provider and a model. External model support is experimental and untested with live providers. |
 | Change the controls | Click **微调方案** on the design card and edit the controls before the build starts. |
 | Check on a build | Look on the left for the current step. Use the menu by the chat box to choose when PlaySpell should ask your permission. |
 | Troubleshoot a stuck character | Open **可玩性体检** to see which inputs PlaySpell tried and what changed on screen. |
@@ -72,13 +73,11 @@ Your games stay on your Mac. When you create or edit a game, PlaySpell shares yo
 
 ## Inside PlaySpell
 
-| Home | Build progress |
+| Build progress | Play |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/home-dark.png"><img src="assets/screens/home.png" alt="Home"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="Making a platformer"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/building-dark.png"><img src="assets/screens/building.png" alt="Making a platformer"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="Playing Skybound"></picture> |
 
-| Library | Play | Settings |
-| --- | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/library-dark.png"><img src="assets/screens/library.png" alt="Game library"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/play-dark.png"><img src="assets/screens/play.png" alt="Playing Skybound"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/settings-dark.png"><img src="assets/screens/settings.png" alt="Project preferences"></picture> |
+![Model settings with built-in Codex and external API options](assets/guide/model-service.png)
 
 ## How it works
 
